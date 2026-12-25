@@ -1764,6 +1764,8 @@ button {
 
 /* Product Film / Motion Video Showcase */
 .video-frame {
+  width: 100%;
+  max-width: 820px;
   border: 2px solid var(--rule);
   background: var(--surface);
 }
@@ -1812,7 +1814,9 @@ button {
 .intro-video-el {
   display: block;
   width: 100%;
+  max-height: 56vh;
   aspect-ratio: 16 / 9;
+  object-fit: contain;
   background: #0c0c0e;
 }
 
