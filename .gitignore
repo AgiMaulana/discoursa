@@ -23,3 +23,9 @@ results/
 # Python
 __pycache__/
 *.pyc
+
+# Motion video generated scratch outputs (hosted copy lives in docs/assets/video/)
+motion-video/keyframes/
+motion-video/soundtrack.wav
+motion-video/discoursa-intro.mp4
+motion-video/poster.jpg

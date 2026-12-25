@@ -346,6 +346,38 @@
     });
   });
 
+  /* Product Film Chapter Controls */
+  var introVideo = document.getElementById("introVideoPlayer");
+  var chapterBtns = Array.prototype.slice.call(document.querySelectorAll(".chapter-btn"));
+
+  function updateActiveChapter(timeSec) {
+    var activeBtn = null;
+    chapterBtns.forEach(function (btn) {
+      var seek = Number(btn.getAttribute("data-seek") || 0);
+      if (timeSec >= seek) activeBtn = btn;
+    });
+    chapterBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn === activeBtn);
+    });
+  }
+
+  if (introVideo && chapterBtns.length) {
+    chapterBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var targetTime = Number(btn.getAttribute("data-seek") || 0);
+        introVideo.currentTime = targetTime;
+        updateActiveChapter(targetTime);
+        var playPromise = introVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {});
+        }
+      });
+    });
+    introVideo.addEventListener("timeupdate", function () {
+      updateActiveChapter(introVideo.currentTime);
+    });
+  }
+
   /* Scroll-Synced Left Command Rail */
   var railLinks = Array.prototype.slice.call(document.querySelectorAll(".rail-link"));
   var observedSections = Array.prototype.slice.call(document.querySelectorAll("[data-observe]"));
