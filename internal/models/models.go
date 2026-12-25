@@ -13,6 +13,7 @@ const (
 	PlatformYouTube   Platform = "youtube"
 	PlatformX         Platform = "x"
 	PlatformTikTok    Platform = "tiktok"
+	PlatformThreads   Platform = "threads"
 )
 
 // EngineType selects which scraping engine to run.

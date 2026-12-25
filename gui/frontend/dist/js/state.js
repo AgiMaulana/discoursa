@@ -54,6 +54,7 @@ export const ICONS = {
 };
 
 export const state = {
+  platform: "auto",
   limit: 100,
   batchMode: false,
   comments: [],

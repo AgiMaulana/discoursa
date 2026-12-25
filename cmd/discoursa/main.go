@@ -86,7 +86,7 @@ func buildScrapeCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "scrape <post_or_video_url>",
-		Short: "Scrape comments/replies from an Instagram post/reel, YouTube video/Short, X post, or TikTok video/photo",
+		Short: "Scrape comments/replies from an Instagram post/reel, YouTube video/Short, X post, TikTok video/photo, or Threads post",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			formats, err := exporter.ParseFormats(formatsRaw)
@@ -182,7 +182,7 @@ func buildScrapeCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&outputPath, "output", "o", "output/comments.xlsx", "Output file path (format inferred from extension)")
 	cmd.Flags().StringVarP(&formatsRaw, "formats", "f", "", "Comma-separated export formats: xlsx,csv,json,jsonl")
 	cmd.Flags().BoolVar(&includeReplies, "include-replies", false, "Fetch threaded child replies concurrently")
-	cmd.Flags().StringVar(&platformFlag, "platform", "auto", "Source platform: auto, instagram, youtube, x, or tiktok")
+	cmd.Flags().StringVar(&platformFlag, "platform", "auto", "Source platform: auto, instagram, youtube, x, tiktok, or threads")
 	cmd.Flags().StringVar(&engineFlag, "engine", "auto", "Scraping engine: auto, api, or browser")
 	cmd.Flags().StringVar(&sessionPath, "session", "", "Path to saved session JSON file (defaults to OS config dir)")
 	cmd.Flags().BoolVar(&headed, "headed", false, "Show browser window when using browser engine")
@@ -245,7 +245,7 @@ func buildBatchCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "batch [post_url_or_id ...]",
-		Short: "Scrape multiple Instagram, YouTube, X, or TikTok posts into a combined Campaign Workbook",
+		Short: "Scrape multiple Instagram, YouTube, X, TikTok, or Threads posts into a combined Campaign Workbook",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			urls, err := loadBatchURLs(args, urlsFile)
 			if err != nil {
@@ -354,7 +354,7 @@ func buildBatchCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&outputPath, "output", "o", "output/campaign_comments.xlsx", "Output file path")
 	cmd.Flags().StringVarP(&formatsRaw, "formats", "f", "", "Comma-separated export formats: xlsx,csv,json,jsonl")
 	cmd.Flags().BoolVar(&includeReplies, "include-replies", false, "Fetch threaded child replies concurrently")
-	cmd.Flags().StringVar(&platformFlag, "platform", "auto", "Source platform: auto, instagram, youtube, x, or tiktok")
+	cmd.Flags().StringVar(&platformFlag, "platform", "auto", "Source platform: auto, instagram, youtube, x, tiktok, or threads")
 	cmd.Flags().StringVar(&engineFlag, "engine", "auto", "Scraping engine: auto, api, or browser")
 	cmd.Flags().StringVar(&sessionPath, "session", "", "Path to saved session JSON file")
 	cmd.Flags().BoolVar(&headed, "headed", false, "Show browser window when using browser engine")

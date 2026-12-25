@@ -123,7 +123,7 @@ export function setupBatchControls(onPostFilterChange) {
       if (lines.length === 0) {
         if (batchHint) {
           batchHint.className = "url-hint";
-          batchHint.textContent = "Paste one Instagram post or Reel URL per line";
+          batchHint.textContent = "Paste one Instagram, Threads, X, YouTube, or TikTok URL per line";
         }
         return;
       }

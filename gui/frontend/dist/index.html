@@ -199,16 +199,27 @@
     <!-- Collect Workspace -->
     <main id="page-collect" class="workspace workspace-page">
       <!-- URL Staging & Collection Band -->
-      <section class="stage-band" aria-label="Collect Instagram comments">
+      <section class="stage-band" aria-label="Collect comments">
         <div class="stage-primary">
           <div class="url-field">
             <div class="field-head">
               <div class="field-head-left">
-                <label for="post-url">Instagram Post or Reel URL</label>
+                <label id="post-url-label" for="post-url">Post or Video URL</label>
                 <button id="batch-mode-toggle" class="batch-toggle-btn" type="button" aria-pressed="false">Batch Campaign Mode</button>
                 <button id="open-import-modal-btn" class="batch-toggle-btn" type="button">Import File&hellip;</button>
               </div>
-              <span id="url-hint" class="url-hint">Paste any /p/, /reel/, /tv/ link or shortcode</span>
+              <span id="url-hint" class="url-hint">Instagram, Threads, X, YouTube, or TikTok URL</span>
+            </div>
+            <div class="control-group" style="margin-bottom: 10px;">
+              <span class="control-label" id="source-label">Source</span>
+              <div class="segmented" id="source-group" role="group" aria-labelledby="source-label">
+                <button type="button" class="seg-btn active" data-platform="auto">Auto</button>
+                <button type="button" class="seg-btn" data-platform="instagram">Instagram</button>
+                <button type="button" class="seg-btn" data-platform="threads">Threads</button>
+                <button type="button" class="seg-btn" data-platform="x">X</button>
+                <button type="button" class="seg-btn" data-platform="youtube">YouTube</button>
+                <button type="button" class="seg-btn" data-platform="tiktok">TikTok</button>
+              </div>
             </div>
             <div class="url-row" id="single-url-wrap">
               <div class="input-icon-wrap">
@@ -219,7 +230,7 @@
                 <input
                   id="post-url"
                   type="text"
-                  placeholder="https://www.instagram.com/reel/CBHH2KjI6BW/ or paste multiple lines for batch"
+                  placeholder="Paste an Instagram, Threads, X, YouTube, or TikTok URL"
                   autocomplete="off"
                   spellcheck="false"
                 />
@@ -238,10 +249,10 @@
             <div id="batch-input-wrap" class="batch-input-wrap hidden">
               <div class="batch-meta-row">
                 <input id="campaign-name-input" type="text" placeholder="Campaign name (e.g. Q4 Creator Launch)" autocomplete="off" />
-                <span id="batch-url-hint" class="url-hint">Paste one Instagram post or Reel URL per line</span>
+                <span id="batch-url-hint" class="url-hint">Paste one Instagram, Threads, X, YouTube, or TikTok URL per line</span>
               </div>
               <div class="batch-row">
-                <textarea id="batch-urls" rows="4" placeholder="https://www.instagram.com/reel/ABC123/&#10;https://www.instagram.com/p/DEF456/&#10;GHI789" spellcheck="false"></textarea>
+                <textarea id="batch-urls" rows="4" placeholder="https://www.instagram.com/reel/ABC123/&#10;https://www.threads.net/@user/post/DEF456&#10;https://x.com/user/status/1234567890&#10;https://www.youtube.com/watch?v=dQw4w9WgXcQ" spellcheck="false"></textarea>
                 <div class="batch-actions-col">
                   <button id="batch-scrape-btn" class="btn btn-primary" type="button">Collect Campaign</button>
                   <button id="batch-cancel-btn" class="btn btn-danger hidden" type="button">Cancel</button>
@@ -598,7 +609,7 @@
                   <td colspan="5">
                     <div class="empty-inline">
                       <strong>No campaign comments collected yet</strong>
-                      <p>Paste any Instagram post or Reel URL above and click <strong>Collect Comments</strong> to populate this sheet and export Excel or CSV reports.</p>
+                      <p>Paste any Instagram, Threads, X, YouTube, or TikTok URL above and click <strong>Collect Comments</strong> to populate this sheet and export Excel or CSV reports.</p>
                     </div>
                   </td>
                 </tr>
