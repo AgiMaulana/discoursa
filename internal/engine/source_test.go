@@ -24,6 +24,9 @@ func TestNormalizePlatform(t *testing.T) {
 		{"X.COM", models.PlatformX},
 		{"twitter.com", models.PlatformX},
 		{"tiktok", models.Platform("tiktok")},
+		{"threads", models.PlatformThreads},
+		{"threads.net", models.PlatformThreads},
+		{"threads.com", models.PlatformThreads},
 	}
 	for _, tc := range cases {
 		if got := NormalizePlatform(tc.in); got != tc.want {
@@ -77,6 +80,25 @@ func TestResolveSourceAndParseTarget(t *testing.T) {
 			rawURL:       "1845678901234567890",
 			wantPlatform: models.PlatformX,
 			wantTargetID: "1845678901234567890",
+		},
+		{
+			name:         "auto detects threads.net url",
+			rawURL:       "https://www.threads.net/@meta/post/C8AbCdEf123",
+			wantPlatform: models.PlatformThreads,
+			wantTargetID: "C8AbCdEf123",
+		},
+		{
+			name:         "auto detects threads.com url",
+			rawURL:       "https://threads.com/@zuck/post/C9XyZ12345/",
+			wantPlatform: models.PlatformThreads,
+			wantTargetID: "C9XyZ12345",
+		},
+		{
+			name:         "explicit threads platform accepts bare code",
+			platform:     models.PlatformThreads,
+			rawURL:       "C8AbCdEf123",
+			wantPlatform: models.PlatformThreads,
+			wantTargetID: "C8AbCdEf123",
 		},
 		{
 			name:     "unsupported explicit platform returns error",

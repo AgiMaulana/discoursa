@@ -46,18 +46,21 @@ func NormalizePlatform(name string) models.Platform {
 		return models.PlatformX
 	case "tt", "tiktok", "tiktok.com":
 		return models.PlatformTikTok
+	case "threads", "threads.net", "threads.com":
+		return models.PlatformThreads
 	default:
 		return models.Platform(strings.ToLower(strings.TrimSpace(name)))
 	}
 }
 
 // DefaultSources returns the built-in scraper sources in detection order.
-// Explicit host-based sources (YouTube, X, TikTok) are checked before Instagram's bare-shortcode fallback.
+// Explicit host-based sources (YouTube, X, TikTok, Threads) are checked before Instagram's bare-shortcode fallback.
 func DefaultSources() []Source {
 	return []Source{
 		NewYouTubeSource(),
 		NewXSource(),
 		NewTikTokSource(),
+		NewThreadsSource(),
 		NewInstagramSource(),
 	}
 }
@@ -77,7 +80,7 @@ func ResolveSource(rawURL string, platform models.Platform) (Source, error) {
 				return s, nil
 			}
 		}
-		return nil, &ScraperError{Msg: fmt.Sprintf("unsupported platform %q (supported: auto, instagram, youtube, x, tiktok)", p)}
+		return nil, &ScraperError{Msg: fmt.Sprintf("unsupported platform %q (supported: auto, instagram, youtube, x, tiktok, threads)", p)}
 	}
 
 	for _, s := range sources {
@@ -86,7 +89,7 @@ func ResolveSource(rawURL string, platform models.Platform) (Source, error) {
 		}
 	}
 
-	return nil, &ScraperError{Msg: fmt.Sprintf("unsupported URL %q: expected an Instagram, YouTube, X, or TikTok URL (or Instagram shortcode)", rawURL)}
+	return nil, &ScraperError{Msg: fmt.Sprintf("unsupported URL %q: expected an Instagram, YouTube, X, TikTok, or Threads URL (or Instagram shortcode)", rawURL)}
 }
 
 // ParseTarget resolves the appropriate Source and normalizes rawURL into a Target.

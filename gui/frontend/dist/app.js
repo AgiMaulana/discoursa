@@ -58,6 +58,62 @@ import { setupIntelligenceWorkspace } from "./js/intelligence.js";
 
 let quoteCardAPI = null;
 let historyAPI = null;
+
+const SOURCE_META = {
+  auto: {
+    name: "Auto",
+    label: "Post or Video URL",
+    hint: "Instagram, Threads, X, YouTube, or TikTok URL",
+    placeholder: "Paste an Instagram, Threads, X, YouTube, or TikTok URL",
+  },
+  instagram: {
+    name: "Instagram",
+    label: "Instagram Post or Reel URL",
+    hint: "Paste any /p/, /reel/, /tv/ link or shortcode",
+    placeholder: "https://www.instagram.com/reel/CBHH2KjI6BW/",
+  },
+  youtube: {
+    name: "YouTube",
+    label: "YouTube Video or Shorts URL",
+    hint: "Paste a youtube.com/watch, /shorts/, or youtu.be link",
+    placeholder: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  },
+  x: {
+    name: "X",
+    label: "X (Twitter) Post URL",
+    hint: "Paste an x.com or twitter.com status URL, or tweet ID",
+    placeholder: "https://x.com/user/status/1845678901234567890",
+  },
+  tiktok: {
+    name: "TikTok",
+    label: "TikTok Video or Photo URL",
+    hint: "Paste a tiktok.com/@user/video/... or photo link",
+    placeholder: "https://www.tiktok.com/@user/video/7123456789012345678",
+  },
+  threads: {
+    name: "Threads",
+    label: "Threads Post URL",
+    hint: "Paste a threads.net or threads.com /@user/post/ link or code",
+    placeholder: "https://www.threads.net/@user/post/C8AbCdEf123",
+  },
+};
+
+function sourceMeta(platform) {
+  return SOURCE_META[platform] || SOURCE_META.auto;
+}
+
+function applySourceUI(platform) {
+  const meta = sourceMeta(platform);
+  const label = el("post-url-label");
+  const input = el("post-url");
+  const hint = el("url-hint");
+  if (label) label.textContent = meta.label;
+  if (input) input.placeholder = meta.placeholder;
+  if (hint && !(input && input.value.trim())) {
+    hint.className = "url-hint";
+    hint.textContent = meta.hint;
+  }
+}
 let aiInsightsAPI = null;
 let audienceAPI = null;
 let importAPI = null;
@@ -1274,7 +1330,7 @@ async function init() {
     const hint = el("url-hint");
     if (!val) {
       hint.className = "url-hint";
-      hint.textContent = "Paste any /p/, /reel/, /tv/ link or shortcode";
+      hint.textContent = sourceMeta(state.platform).hint;
       return;
     }
     validateTimer = setTimeout(async () => {
@@ -1282,14 +1338,27 @@ async function init() {
       if (!b) return;
       const res = await b.ValidatePostURL(val);
       if (res.valid) {
+        const platLabel = sourceMeta(res.platform).name;
         hint.className = "url-hint ok";
-        hint.textContent = `Valid target · shortcode ${res.shortcode}`;
+        hint.textContent = `Valid ${platLabel} target · ID ${res.shortcode}`;
       } else {
         hint.className = "url-hint err";
-        hint.textContent = res.error || "Invalid Instagram URL";
+        hint.textContent = res.error || "Invalid URL or post ID";
       }
     }, 180);
   });
+
+  const sourceGroup = el("source-group");
+  if (sourceGroup) {
+    sourceGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      sourceGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.platform = btn.dataset.platform || "auto";
+      applySourceUI(state.platform);
+    });
+  }
 
   el("post-url").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !state.scraping) {
@@ -1318,7 +1387,7 @@ async function init() {
     hideBanner(el("error-banner"));
     const postURL = el("post-url").value.trim();
     if (!postURL) {
-      showBanner(el("error-banner"), "error", "Paste an Instagram post or Reel URL before collecting comments.");
+      showBanner(el("error-banner"), "error", "Paste a supported post or video URL before collecting comments.");
       el("post-url").focus();
       return;
     }
@@ -1339,6 +1408,7 @@ async function init() {
     try {
       const res = await b.StartScrape({
         post_url: postURL,
+        platform: state.platform === "auto" ? "" : state.platform,
         limit: state.limit,
         include_replies: el("include-replies").checked,
         engine: el("engine-select").value,
