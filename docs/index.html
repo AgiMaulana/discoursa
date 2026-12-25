@@ -56,10 +56,11 @@
   <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile dossier index" hidden>
     <a class="mobile-drawer-link" href="#overview"><span>01</span> Overview</a>
     <a class="mobile-drawer-link" href="#workbench"><span>02</span> 6-View Workbench</a>
-    <a class="mobile-drawer-link" href="#insights"><span>03</span> Campaign Insights</a>
-    <a class="mobile-drawer-link" href="#local-ai"><span>04</span> Local AI via ACP</a>
-    <a class="mobile-drawer-link" href="#cli"><span>05</span> Dual-Engine &amp; CLI</a>
-    <a class="mobile-drawer-link" href="#install"><span>06</span> Install</a>
+    <a class="mobile-drawer-link" href="#intro-video"><span>03</span> Product Film</a>
+    <a class="mobile-drawer-link" href="#insights"><span>04</span> Campaign Insights</a>
+    <a class="mobile-drawer-link" href="#local-ai"><span>05</span> Local AI via ACP</a>
+    <a class="mobile-drawer-link" href="#cli"><span>06</span> Dual-Engine &amp; CLI</a>
+    <a class="mobile-drawer-link" href="#install"><span>07</span> Install</a>
   </nav>
 
   <div class="dossier-shell">
@@ -82,20 +83,24 @@
           <span class="rail-num">02</span>
           <span class="rail-label">6-View Workbench</span>
         </a>
-        <a class="rail-link" href="#insights" data-section="insights">
+        <a class="rail-link" href="#intro-video" data-section="intro-video">
           <span class="rail-num">03</span>
+          <span class="rail-label">Product Film</span>
+        </a>
+        <a class="rail-link" href="#insights" data-section="insights">
+          <span class="rail-num">04</span>
           <span class="rail-label">Campaign Insights</span>
         </a>
         <a class="rail-link" href="#local-ai" data-section="local-ai">
-          <span class="rail-num">04</span>
+          <span class="rail-num">05</span>
           <span class="rail-label">Local AI via ACP</span>
         </a>
         <a class="rail-link" href="#cli" data-section="cli">
-          <span class="rail-num">05</span>
+          <span class="rail-num">06</span>
           <span class="rail-label">Dual-Engine &amp; CLI</span>
         </a>
         <a class="rail-link" href="#install" data-section="install">
-          <span class="rail-num">06</span>
+          <span class="rail-num">07</span>
           <span class="rail-label">Install</span>
         </a>
       </nav>
@@ -225,7 +230,52 @@
           </div>
         </section>
 
-        <!-- 03: Campaign Insights & Marketer Triage -->
+        <!-- 03: App Introduction Motion Video -->
+        <section id="intro-video" class="dossier-section video-section" data-observe="intro-video">
+          <div class="section-head">
+            <h2 class="section-title">Watch the 44-second product introduction.</h2>
+            <p class="section-lead">
+              A quick motion tour through multi-post collection, buying intent triage, engagement velocity, 1-click ACP AI setup, deep sentiment &amp; PR risk reporting, and the complete local-first suite.
+            </p>
+          </div>
+
+          <div class="video-frame">
+            <div class="video-frame-bar">
+              <div class="video-frame-title">
+                <span class="video-badge">Film &middot; 00:44</span>
+                <span>Discoursa &mdash; App Introduction (1080p &middot; 30fps)</span>
+              </div>
+              <span class="video-spec">H.264 &middot; Stereo Audio</span>
+            </div>
+
+            <div class="video-stage">
+              <video
+                id="introVideoPlayer"
+                class="intro-video-el"
+                src="assets/video/discoursa-intro.mp4"
+                poster="assets/video/poster.jpg"
+                controls
+                playsinline
+                preload="metadata"
+              >
+                Your browser does not support HTML5 video.
+                <a href="assets/video/discoursa-intro.mp4">Download the MP4 introduction video</a>.
+              </video>
+            </div>
+
+            <div class="video-chapters" role="group" aria-label="Jump to video chapter">
+              <button class="chapter-btn is-active" type="button" data-seek="0"><span>00:00</span> Intro</button>
+              <button class="chapter-btn" type="button" data-seek="4"><span>00:04</span> Collect</button>
+              <button class="chapter-btn" type="button" data-seek="10"><span>00:10</span> Triage</button>
+              <button class="chapter-btn" type="button" data-seek="16"><span>00:16</span> Insights</button>
+              <button class="chapter-btn" type="button" data-seek="22"><span>00:22</span> Local AI</button>
+              <button class="chapter-btn" type="button" data-seek="26"><span>00:26</span> Sentiment</button>
+              <button class="chapter-btn" type="button" data-seek="32"><span>00:32</span> Full Suite</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04: Campaign Insights & Marketer Triage -->
         <section id="insights" class="dossier-section" data-observe="insights">
           <div class="section-head">
             <h2 class="section-title">Turn raw comment threads into campaign decisions.</h2>

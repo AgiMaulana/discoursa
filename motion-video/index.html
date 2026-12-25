@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discoursa — App Introduction Motion Video</title>
+<style>
+  @font-face {
+    font-family: 'Archivo';
+    src: url('assets/fonts/archivo-latin.woff2') format('woff2');
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Hanken Grotesk';
+    src: url('assets/fonts/hanken-grotesk-latin.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #111113;
+    --surface: #18181b;
+    --surface-strong: #222226;
+    --ink: #f4f4f5;
+    --ink-dark: #111111;
+    --muted: #a1a1aa;
+    --rule: #3f3f46;
+    --rule-bright: #52525b;
+    --ochre: #f5b700;
+    --ochre-dim: #e5ab00;
+    --ochre-ink: #2c2100;
+    --crimson: #e11d48;
+    --crimson-soft: #2c1217;
+    --emerald: #10b981;
+    --emerald-soft: #0c2920;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0a0a0c;
+    color: var(--ink);
+    font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #viewport {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: var(--bg);
+    overflow: hidden;
+    transform-origin: center center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle architectural grid background */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+  }
+
+  /* Top structural chrome bar present in feature scenes */
+  .top-chrome {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: #141417;
+    border-bottom: 1.5px solid #2e2e33;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 64px;
+    z-index: 40;
+  }
+  .top-chrome .brand-mini {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .brand-badge-sm {
+    width: 28px;
+    height: 28px;
+    background: var(--ochre);
+    color: var(--ink-dark);
+    font-family: 'Archivo', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: -0.03em;
+  }
+  .top-chrome .section-track {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .top-chrome .section-track span.active {
+    color: var(--ochre);
+  }
+  .top-chrome .local-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: var(--emerald-soft);
+    padding: 5px 10px;
+  }
+  .dot-emerald {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+
+  /* Bottom timeline progress bar */
+  .progress-rail {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #222226;
+    z-index: 50;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--ochre);
+  }
+
+  /* Scene container */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+  }
+  .scene.visible {
+    display: block;
+  }
+
+  /* Wipe curtain for clean editorial transitions */
+  .wipe-bar {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    transform: translateX(-105%);
+    background: var(--ochre);
+  }
+  .wipe-bar.dark {
+    background: var(--bg);
+    z-index: 59;
+  }
+
+  /* Common typographic classes */
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    background: var(--ochre);
+    color: var(--ink-dark);
+  }
+  .kicker.crimson {
+    background: var(--crimson);
+    color: #fff;
+  }
+  .kicker.emerald {
+    background: var(--emerald);
+    color: var(--ink-dark);
+  }
+
+  .headline {
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    color: var(--ink);
+  }
+
+  .subcopy {
+    font-size: 23px;
+    line-height: 1.45;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1.5px solid var(--rule-bright);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+  }
+  .tag-chip.ochre {
+    border-color: var(--ochre);
+    color: var(--ochre);
+    background: #231c08;
+  }
+  .tag-chip.emerald {
+    border-color: var(--emerald);
+    color: #6ee7b7;
+    background: var(--emerald-soft);
+  }
+  .tag-chip.crimson {
+    border-color: var(--crimson);
+    color: #fda4af;
+    background: var(--crimson-soft);
+  }
+
+  /* Framed desktop screenshot */
+  .frame-shell {
+    position: relative;
+    background: var(--surface);
+    border: 2px solid #52525b;
+    overflow: hidden;
+  }
+  .frame-shell .frame-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: 0 0;
+  }
+  .frame-header {
+    height: 36px;
+    background: #1d1d21;
+    border-bottom: 1.5px solid #3f3f46;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .frame-dots {
+    display: flex;
+    gap: 7px;
+  }
+  .frame-dots span {
+    width: 10px;
+    height: 10px;
+    background: #3f3f46;
+    display: block;
+  }
+  .frame-dots span:nth-child(1) { background: var(--crimson); }
+  .frame-dots span:nth-child(2) { background: var(--ochre); }
+  .frame-dots span:nth-child(3) { background: var(--emerald); }
+
+  .frame-body {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 36px);
+    overflow: hidden;
+    background: #0d0d10;
+  }
+  .img-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-origin: 0 0;
+  }
+  .img-stage .frame-img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+  }
+
+  /* Callout reticle box inside screenshot */
+  .reticle {
+    position: absolute;
+    border: 3px solid var(--ochre);
+    background: rgba(245, 183, 0, 0.08);
+    pointer-events: none;
+    z-index: 10;
+  }
+  .reticle.crimson {
+    border-color: var(--crimson);
+    background: rgba(225, 29, 72, 0.1);
+  }
+  .reticle.emerald {
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .reticle-label {
+    position: absolute;
+    top: -32px;
+    left: -3px;
+    background: var(--ochre);
+    color: var(--ink-dark);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .reticle.crimson .reticle-label {
+    background: var(--crimson);
+    color: #fff;
+  }
+  .reticle.emerald .reticle-label {
+    background: var(--emerald);
+    color: var(--ink-dark);
+  }
+
+  /* Mono badge */
+  .mono {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+
+  /* ==================== SCENE 0: INTRO ==================== */
+  #scene-intro {
+    background: var(--bg);
+  }
+  .intro-ochre-band {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: var(--ochre);
+  }
+  .intro-grid-rule-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #27272a;
+  }
+  .intro-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+  .intro-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+  }
+  .monogram-hero {
+    width: 132px;
+    height: 132px;
+    background: #0b0b0d;
+    border: 3px solid var(--ochre);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Archivo', sans-serif;
+    font-weight: 900;
+    font-size: 62px;
+    letter-spacing: -0.05em;
+    color: var(--ochre);
+  }
+  .wordmark-hero {
+    font-family: 'Archivo', sans-serif;
+    font-weight: 800;
+    font-size: 138px;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    color: var(--ink);
+  }
+  .intro-tagline {
+    font-size: 30px;
+    font-weight: 500;
+    color: #d4d4d8;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+  .intro-pills {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  /* ==================== SPLIT FEATURE LAYOUT ==================== */
+  .feature-split {
+    position: absolute;
+    top: 96px;
+    left: 64px;
+    right: 64px;
+    bottom: 52px;
+    display: flex;
+    align-items: center;
+    gap: 52px;
+  }
+  .feature-copy {
+    width: 560px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .feature-stage {
+    flex: 1;
+    height: 760px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .feature-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .bullet-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 19px;
+    color: #e4e4e7;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1.5px solid #2e2e33;
+  }
+  .bullet-row .b-idx {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ochre);
+    width: 24px;
+  }
+  .bullet-row.crimson .b-idx { color: var(--crimson); }
+  .bullet-row.emerald .b-idx { color: var(--emerald); }
+
+  /* Floating stat strip under left copy */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    border: 1.5px solid #3f3f46;
+    background: var(--surface);
+    margin-top: 8px;
+  }
+  .stat-cell {
+    padding: 14px 16px;
+    border-right: 1px solid #2e2e33;
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stat-val {
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    font-size: 32px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .stat-val.ochre { color: var(--ochre); }
+  .stat-val.emerald { color: var(--emerald); }
+  .stat-val.crimson { color: #fb7185; }
+
+  /* ==================== SCENE 5: AI SENTIMENT ==================== */
+  .dual-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .dual-card {
+    position: absolute;
+    inset: 0;
+  }
+  .metric-compare {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid #3f3f46;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bar-row-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .bar-row-head strong {
+    color: var(--emerald);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-track {
+    height: 24px;
+    width: 100%;
+    background: #27272a;
+    display: flex;
+    overflow: hidden;
+  }
+  .seg-pos { background: var(--emerald); height: 100%; }
+  .seg-mix { background: var(--ochre); height: 100%; }
+  .seg-neu { background: #52525b; height: 100%; }
+  .seg-neg { background: var(--crimson); height: 100%; }
+
+  /* ==================== SCENE 6: FULL SUITE GRID ==================== */
+  .suite-wrap {
+    position: absolute;
+    top: 96px;
+    left: 64px;
+    right: 64px;
+    bottom: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .suite-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  .suite-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin: 28px 0 24px;
+    flex: 1;
+  }
+  .suite-card {
+    background: var(--surface);
+    border: 1.5px solid #3f3f46;
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .suite-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .suite-num {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ochre);
+  }
+  .suite-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    background: #27272a;
+    color: #d4d4d8;
+  }
+  .suite-card h3 {
+    font-family: 'Archivo', sans-serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .suite-card p {
+    font-size: 16.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .suite-card.highlight {
+    border-color: var(--ochre);
+    background: #1b1912;
+  }
+  .suite-card.accent-crimson {
+    border-top: 4px solid var(--crimson);
+  }
+  .suite-card.accent-emerald {
+    border-top: 4px solid var(--emerald);
+  }
+  .suite-card.accent-ochre {
+    border-top: 4px solid var(--ochre);
+  }
+
+  .terminal-bar {
+    height: 82px;
+    background: #0c0c0e;
+    border: 2px solid #3f3f46;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 20px;
+  }
+  .terminal-prompt {
+    color: var(--emerald);
+    margin-right: 12px;
+  }
+  .terminal-cmd {
+    color: var(--ink);
+  }
+  .terminal-flag {
+    color: var(--ochre);
+  }
+  .terminal-badge {
+    font-family: 'Hanken Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    background: var(--ochre);
+    color: var(--ink-dark);
+  }
+
+  /* ==================== SCENE 7: OUTRO ==================== */
+  #scene-outro {
+    background: var(--bg);
+  }
+  .outro-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    padding: 64px;
+  }
+  .install-box {
+    display: flex;
+    align-items: center;
+    border: 2px solid var(--ochre);
+    background: #141417;
+  }
+  .install-label {
+    background: var(--ochre);
+    color: var(--ink-dark);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 20px 24px;
+  }
+  .install-code {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 24px;
+    color: var(--ink);
+    padding: 18px 34px;
+  }
+  .outro-meta {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .outro-meta strong {
+    color: var(--ink);
+  }
+  .outro-bottom-rule {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: var(--ochre);
+  }
+  .outro-top-rule {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--crimson);
+  }
+
+  /* Live preview controls (hidden in ?render=1) */
+  #controls {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(17, 17, 19, 0.92);
+    border: 1.5px solid #3f3f46;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 999;
+    font-size: 13px;
+  }
+  #controls button {
+    background: var(--ochre);
+    color: var(--ink-dark);
+    border: none;
+    padding: 6px 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #controls input[type="range"] {
+    width: 320px;
+    accent-color: var(--ochre);
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div class="bg-grid"></div>
+
+  <!-- Persistent top chrome (shown on scenes 1..6) -->
+  <div class="top-chrome" id="top-chrome">
+    <div class="brand-mini">
+      <div class="brand-badge-sm">DC</div>
+      <span>Discoursa</span>
+    </div>
+    <div class="section-track" id="section-track">
+      <span data-idx="1">01 Collect</span>
+      <span data-idx="2">02 Triage</span>
+      <span data-idx="3">03 Insights</span>
+      <span data-idx="4">04 Local AI</span>
+      <span data-idx="5">05 Sentiment</span>
+      <span data-idx="6">06 Full Suite</span>
+    </div>
+    <div class="local-pill">
+      <span class="dot-emerald"></span>
+      <span>Local-First · On Device</span>
+    </div>
+  </div>
+
+  <!-- SCENE 0: INTRO (0.0s - 4.0s) -->
+  <section class="scene" id="scene-intro">
+    <div class="intro-ochre-band" id="intro-band"></div>
+    <div class="intro-grid-rule-v" style="left: 160px;"></div>
+    <div class="intro-grid-rule-v" style="right: 160px;"></div>
+    <div class="intro-center">
+      <div class="intro-brand-row">
+        <div class="monogram-hero" id="intro-mono">DC</div>
+        <div class="wordmark-hero" id="intro-word">Discoursa</div>
+      </div>
+      <div class="intro-tagline" id="intro-tag">
+        Local-first social media marketing intelligence suite.
+      </div>
+      <div class="intro-pills" id="intro-pills">
+        <span class="tag-chip ochre">Desktop GUI</span>
+        <span class="tag-chip">Single-Binary CLI</span>
+        <span class="tag-chip emerald">Zero Password Storage</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 1: COLLECT CAMPAIGNS (4.0s - 10.0s) -->
+  <section class="scene" id="scene-collect">
+    <div class="feature-split">
+      <div class="feature-copy" id="s1-copy">
+        <span class="kicker">01 / Multi-Post Collect</span>
+        <h1 class="headline" style="font-size: 62px;">Paste links.<br/>Collect thousands in seconds.</h1>
+        <p class="subcopy">Queue multiple posts or Reels in one campaign. Auto engine pairs a fast async API with browser CDP fallback.</p>
+        <div class="stat-strip" id="s1-stats">
+          <div class="stat-cell">
+            <div class="stat-label">Comments</div>
+            <div class="stat-val ochre" id="s1-cnt-comments">0</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Unique Users</div>
+            <div class="stat-val" id="s1-cnt-users">0</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">Elapsed</div>
+            <div class="stat-val emerald" id="s1-cnt-time">0.0s</div>
+          </div>
+        </div>
+        <div class="feature-bullets">
+          <div class="bullet-row"><span class="b-idx">01</span><span>Styled Excel (.xlsx), CSV, JSON &amp; JSONL exports</span></div>
+          <div class="bullet-row"><span class="b-idx">02</span><span>Local run history &amp; campaign comparison table</span></div>
+        </div>
+      </div>
+      <div class="feature-stage">
+        <div class="frame-shell" id="s1-frame" style="width: 1120px; height: 763px;">
+          <div class="frame-header">
+            <div class="frame-dots"><span></span><span></span><span></span></div>
+            <span>Discoursa — Campaign Workspace</span>
+            <span class="mono">AUTO ENGINE</span>
+          </div>
+          <div class="frame-body">
+            <div class="img-stage" id="s1-stage">
+              <img src="assets/screenshots/01-campaign-workspace.jpg" class="frame-img" id="s1-img" alt="Campaign workspace" />
+              <div class="reticle" id="s1-ret1" style="left: 16.5%; top: 41.2%; width: 67%; height: 9.2%;">
+                <span class="reticle-label">Live KPI Strip</span>
+              </div>
+              <div class="reticle emerald" id="s1-ret2" style="left: 16.5%; top: 53.6%; width: 67%; height: 14.5%;">
+                <span class="reticle-label">Compare Posts Side-by-Side</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: TRIAGE & BUYING INTENT (10.0s - 16.0s) -->
+  <section class="scene" id="scene-triage">
+    <div class="feature-split">
+      <div class="feature-copy" id="s2-copy">
+        <span class="kicker crimson">02 / Smart Triage</span>
+        <h1 class="headline" style="font-size: 62px;">Find buying intent, questions &amp; risks fast.</h1>
+        <p class="subcopy">One-click filter chips strip out emoji spam and surface the comments that actually move revenue or need escalation.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:4px;" id="s2-chips">
+          <span class="tag-chip ochre">Top Liked · 144</span>
+          <span class="tag-chip">Questions · 118</span>
+          <span class="tag-chip emerald">Buying Intent · 68</span>
+          <span class="tag-chip crimson">Risk / Support · 1</span>
+          <span class="tag-chip">Verified · 28</span>
+        </div>
+        <div class="feature-bullets">
+          <div class="bullet-row emerald"><span class="b-idx">01</span><span>Filter noise automatically (190 low-signal hidden)</span></div>
+          <div class="bullet-row crimson"><span class="b-idx">02</span><span>Flag urgent complaints &amp; copy notable quotes</span></div>
+        </div>
+      </div>
+      <div class="feature-stage">
+        <div class="frame-shell" id="s2-frame" style="width: 1120px; height: 763px;">
+          <div class="frame-header">
+            <div class="frame-dots"><span></span><span></span><span></span></div>
+            <span>Discoursa — Buying Intent Triage</span>
+            <span class="mono">68 INTENT</span>
+          </div>
+          <div class="frame-body">
+            <div class="img-stage" id="s2-stage">
+              <img src="assets/screenshots/02-buying-intent-triage.jpg" class="frame-img" id="s2-img" alt="Buying intent triage" />
+              <div class="reticle crimson" id="s2-ret1" style="left: 16.5%; top: 53.5%; width: 57%; height: 5.8%;">
+                <span class="reticle-label">Instant Triage Chips</span>
+              </div>
+              <div class="reticle emerald" id="s2-ret2" style="left: 16.5%; top: 75.5%; width: 67%; height: 17.5%;">
+                <span class="reticle-label">Tagged Purchase Signals</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: INSIGHTS & VELOCITY (16.0s - 22.0s) -->
+  <section class="scene" id="scene-insights">
+    <div class="feature-split">
+      <div class="feature-copy" id="s3-copy">
+        <span class="kicker">03 / Campaign Insights</span>
+        <h1 class="headline" style="font-size: 62px;">See engagement velocity &amp; top voices.</h1>
+        <p class="subcopy">Click any spike on the timeline to inspect what drove it — plus top keywords, @mentions, and unanswered reply gaps.</p>
+        <div class="feature-bullets">
+          <div class="bullet-row"><span class="b-idx">01</span><span>Interactive Engagement Velocity bar chart</span></div>
+          <div class="bullet-row"><span class="b-idx">02</span><span>Brand @handle reply gap &amp; top commenter tracking</span></div>
+          <div class="bullet-row"><span class="b-idx">03</span><span>Built-in Quote Cards &amp; auditable Giveaway Picker</span></div>
+        </div>
+      </div>
+      <div class="feature-stage">
+        <div class="frame-shell" id="s3-frame" style="width: 1120px; height: 763px;">
+          <div class="frame-header">
+            <div class="frame-dots"><span></span><span></span><span></span></div>
+            <span>Discoursa — Insights &amp; Velocity</span>
+            <span class="mono">80D ACTIVE SPAN</span>
+          </div>
+          <div class="frame-body">
+            <div class="img-stage" id="s3-stage">
+              <img src="assets/screenshots/03-campaign-insights-velocity.jpg" class="frame-img" id="s3-img" alt="Campaign insights velocity" />
+              <div class="reticle" id="s3-ret1" style="left: 16.5%; top: 55.2%; width: 67%; height: 16.5%;">
+                <span class="reticle-label">Peak Week · Click to Filter</span>
+              </div>
+              <div class="reticle emerald" id="s3-ret2" style="left: 16.5%; top: 73.2%; width: 67%; height: 16.5%;">
+                <span class="reticle-label">Keywords · Mentions · Advocates</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: 1-CLICK LOCAL AI VIA ACP (22.0s - 26.0s) -->
+  <section class="scene" id="scene-acp">
+    <div class="feature-split">
+      <div class="feature-copy" id="s4-copy">
+        <span class="kicker emerald">04 / Local AI · ACP</span>
+        <h1 class="headline" style="font-size: 62px;">Attach your AI agent.<br/>No API key needed.</h1>
+        <p class="subcopy">Connect Antigravity, OpenCode, or Kiro via Agent Client Protocol — or use local Ollama or your own API key.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <span class="tag-chip emerald">ACP Native</span>
+          <span class="tag-chip">Ollama Local</span>
+          <span class="tag-chip ochre">BYOK Supported</span>
+        </div>
+        <div class="feature-bullets">
+          <div class="bullet-row emerald"><span class="b-idx">01</span><span>Optional @handle anonymization before LLM calls</span></div>
+          <div class="bullet-row"><span class="b-idx">02</span><span>Stratified sampling focuses budget on real feedback</span></div>
+        </div>
+      </div>
+      <div class="feature-stage">
+        <div class="frame-shell" id="s4-frame" style="width: 1120px; height: 763px;">
+          <div class="frame-header">
+            <div class="frame-dots"><span></span><span></span><span></span></div>
+            <span>Discoursa — AI Comment Insights</span>
+            <span class="mono">ACP CONNECTED</span>
+          </div>
+          <div class="frame-body">
+            <div class="img-stage" id="s4-stage">
+              <img src="assets/screenshots/04-ai-acp-connect.jpg" class="frame-img" id="s4-img" alt="AI ACP connect modal" />
+              <div class="reticle emerald" id="s4-ret1" style="left: 30.8%; top: 47.6%; width: 38.4%; height: 9.2%;">
+                <span class="reticle-label">1-Click Agent Attach</span>
+              </div>
+              <div class="reticle" id="s4-ret2" style="left: 50%; top: 66.2%; width: 19.2%; height: 6.5%;">
+                <span class="reticle-label">Anonymize @Handles</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: AI SENTIMENT, ABSA & RISK SUMMARY (26.0s - 32.0s) -->
+  <section class="scene" id="scene-sentiment">
+    <div class="feature-split">
+      <div class="feature-copy" id="s5-copy">
+        <span class="kicker">05 / Deep AI Report</span>
+        <h1 class="headline" style="font-size: 60px;">Volume vs. real agreement &amp; risk alerts.</h1>
+        <p class="subcopy">Unmask the gap between raw comment counts and like-weighted agreement, across 12 emotions, ABSA drivers, and PR risks.</p>
+        <div class="metric-compare" id="s5-bars">
+          <div class="bar-row">
+            <div class="bar-row-head"><span>Raw Volume</span><strong>31% Positive</strong></div>
+            <div class="bar-track">
+              <div class="seg-pos" id="bar-raw-pos" style="width: 0%;"></div>
+              <div class="seg-mix" id="bar-raw-mix" style="width: 0%;"></div>
+              <div class="seg-neu" id="bar-raw-neu" style="width: 0%;"></div>
+              <div class="seg-neg" id="bar-raw-neg" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-row-head"><span>Like-Weighted Agreement</span><strong>51% Positive</strong></div>
+            <div class="bar-track">
+              <div class="seg-pos" id="bar-wt-pos" style="width: 0%;"></div>
+              <div class="seg-neu" id="bar-wt-neu" style="width: 0%;"></div>
+              <div class="seg-neg" id="bar-wt-neg" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <span class="tag-chip ochre">12 Emotions &amp; Intents</span>
+          <span class="tag-chip emerald">ABSA Drivers</span>
+          <span class="tag-chip crimson">PR Risk Escalations</span>
+        </div>
+      </div>
+      <div class="feature-stage">
+        <div class="dual-stage">
+          <div class="dual-card" id="s5-card-a">
+            <div class="frame-shell" style="width: 1120px; height: 763px;">
+              <div class="frame-header">
+                <div class="frame-dots"><span></span><span></span><span></span></div>
+                <span>Discoursa — Macro Sentiment &amp; ABSA Drivers</span>
+                <span class="mono">300 SUBSTANTIVE</span>
+              </div>
+              <div class="frame-body">
+                <div class="img-stage" id="s5-stage-a">
+                  <img src="assets/screenshots/05-ai-sentiment-absa.png" class="frame-img" id="s5-img-a" alt="AI sentiment ABSA" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dual-card" id="s5-card-b">
+            <div class="frame-shell" style="width: 1120px; height: 763px;">
+              <div class="frame-header">
+                <div class="frame-dots"><span></span><span></span><span></span></div>
+                <span>Discoursa — Executive Summary &amp; PR Risk Escalations</span>
+                <span class="mono">BUNDLE .XLSX + .MD</span>
+              </div>
+              <div class="frame-body">
+                <div class="img-stage" id="s5-stage-b">
+                  <img src="assets/screenshots/06-ai-executive-risk-summary.jpg" class="frame-img" id="s5-img-b" alt="Executive summary and PR risks" />
+                  <div class="reticle crimson" id="s5-ret-risk" style="left: 16.5%; top: 24.7%; width: 67%; height: 19.0%;">
+                    <span class="reticle-label">3 PR / Risk Escalations Detected</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 6: FULL SUITE & CLI (32.0s - 38.0s) -->
+  <section class="scene" id="scene-suite">
+    <div class="suite-wrap">
+      <div class="suite-header" id="s6-header">
+        <div>
+          <span class="kicker" style="margin-bottom: 16px;">06 / Complete Intelligence Suite</span>
+          <h1 class="headline" style="font-size: 62px;">One local app. Every marketing workflow.</h1>
+        </div>
+        <p class="subcopy" style="max-width: 500px; text-align: right;">Backed by a transactional local SQLite workspace — built for social teams and automation engineers.</p>
+      </div>
+
+      <div class="suite-grid" id="s6-grid">
+        <div class="suite-card accent-ochre highlight">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">01</span><span class="suite-tag">v4.0</span></div>
+            <h3>Dashboard</h3>
+            <p>Morning command center with Daily Brief, Trend Radar &amp; campaign calendar.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-crimson">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">02</span><span class="suite-tag">v3.6</span></div>
+            <h3>Community Inbox</h3>
+            <p>SLAs, assignments, AI Reply Assistant &amp; human approval before posting.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-emerald">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">03</span><span class="suite-tag">v3.7</span></div>
+            <h3>Intelligence</h3>
+            <p>7 evidence-backed tools, Personas &amp; Bahasa/slang market intelligence.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-ochre">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">04</span><span class="suite-tag">v3.8</span></div>
+            <h3>Content Studio</h3>
+            <p>Content gaps, 1→4 repurposing, editorial calendar &amp; UGC rights tracking.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-crimson">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">05</span><span class="suite-tag">v3.9</span></div>
+            <h3>KOL Campaigns</h3>
+            <p>Cost/intent, ROAS, authenticity checks, budget sim &amp; A/B experiments.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-emerald">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">06</span><span class="suite-tag">REPORTS</span></div>
+            <h3>Branded Exports</h3>
+            <p>Frozen snapshots exported to PDF, editable PPTX, Excel &amp; CSV.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-ochre">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">07</span><span class="suite-tag">DAEMON</span></div>
+            <h3>Social Listening</h3>
+            <p>Watch rules, alert deduplication &amp; scheduled local monitor runs.</p>
+          </div>
+        </div>
+        <div class="suite-card accent-emerald">
+          <div>
+            <div class="suite-card-top"><span class="suite-num">08</span><span class="suite-tag">IMPORT</span></div>
+            <h3>Cross-Platform</h3>
+            <p>Instagram, TikTok, YouTube, Shopee/Tokopedia &amp; WhatsApp reviews.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal-bar" id="s6-term">
+        <div>
+          <span class="terminal-prompt">$</span>
+          <span class="terminal-cmd" id="s6-cmd">discoursa scrape https://www.instagram.com/reel/… <span class="terminal-flag">--engine auto --include-replies --formats xlsx,csv,json</span></span>
+        </div>
+        <span class="terminal-badge">Go Single Binary</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 7: OUTRO (38.0s - 44.0s) -->
+  <section class="scene" id="scene-outro">
+    <div class="outro-top-rule"></div>
+    <div class="outro-bottom-rule"></div>
+    <div class="outro-wrap">
+      <div class="intro-brand-row" id="outro-brand">
+        <div class="monogram-hero" style="width: 112px; height: 112px; font-size: 52px;">DC</div>
+        <div class="wordmark-hero" style="font-size: 116px;">Discoursa</div>
+      </div>
+      <div class="intro-tagline" id="outro-tag" style="font-size: 32px; max-width: 900px;">
+        Private by architecture. Built for marketing teams &amp; engineers.
+      </div>
+      <div class="install-box" id="outro-install">
+        <div class="install-label">Homebrew</div>
+        <div class="install-code">brew install --cask AgiMaulana/discoursa/discoursa</div>
+      </div>
+      <div class="outro-meta" id="outro-meta">
+        <span><strong>macOS · Windows · Linux</strong></span>
+        <span>·</span>
+        <span class="mono" style="color: var(--ochre);">agimaulana.cv/discoursa</span>
+        <span>·</span>
+        <span>MIT License</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transition wipe curtains -->
+  <div class="wipe-bar dark" id="wipe-dark"></div>
+  <div class="wipe-bar" id="wipe-ochre"></div>
+
+  <!-- Progress rail -->
+  <div class="progress-rail">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-play">Play</button>
+  <input id="scrubber" type="range" min="0" max="44" step="0.033" value="0" />
+  <span class="mono" id="time-readout">0.0s / 44.0s</span>
+</div>
+
+<script>
+(() => {
+  const DURATION = 44.0;
+  // 120 BPM => 1 bar = 2.0s. Every cut lands exactly on a bar boundary (downbeat).
+  const SCENES = [
+    { id: 'scene-intro',     start: 0.0,  end: 4.0,  idx: 0 },
+    { id: 'scene-collect',   start: 4.0,  end: 10.0, idx: 1 },
+    { id: 'scene-triage',    start: 10.0, end: 16.0, idx: 2 },
+    { id: 'scene-insights',  start: 16.0, end: 22.0, idx: 3 },
+    { id: 'scene-acp',       start: 22.0, end: 26.0, idx: 4 },
+    { id: 'scene-sentiment', start: 26.0, end: 32.0, idx: 5 },
+    { id: 'scene-suite',     start: 32.0, end: 38.0, idx: 6 },
+    { id: 'scene-outro',     start: 38.0, end: 44.0, idx: 7 },
+  ];
+
+  // Exported cues for soundtrack sync verification
+  window.CUES = SCENES.slice(1).map(s => ({ time: s.start, label: s.id }));
+  window.DURATION = DURATION;
+
+  // Helpers
+  const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const prog = (t, start, dur) => clamp((t - start) / dur, 0, 1);
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeOutQuart = x => 1 - Math.pow(1 - x, 4);
+  const easeInOutCubic = x => x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2;
+  const easeOutBack = x => {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function setFadeSlide(node, p, dx = 0, dy = 28) {
+    const e = easeOutCubic(p);
+    node.style.opacity = e.toFixed(4);
+    node.style.transform = `translate3d(${lerp(dx, 0, e).toFixed(1)}px, ${lerp(dy, 0, e).toFixed(1)}px, 0)`;
+  }
+
+  function setPop(node, p, startScale = 0.88) {
+    const e = easeOutBack(p);
+    node.style.opacity = clamp(p * 2.2).toFixed(4);
+    node.style.transform = `scale(${lerp(startScale, 1, e).toFixed(4)})`;
+  }
+
+  function setReticle(node, p) {
+    const o = clamp(p, 0, 1);
+    const e = easeOutQuart(o);
+    node.style.opacity = o.toFixed(3);
+    node.style.transform = `scale(${lerp(1.06, 1.0, e).toFixed(4)})`;
+  }
+
+  function updateWipe(t) {
+    const ochre = el('wipe-ochre');
+    const dark = el('wipe-dark');
+    let hit = -1;
+    for (const s of SCENES.slice(1)) {
+      const dt = t - s.start;
+      if (dt > -0.22 && dt < 0.24) {
+        hit = dt;
+        break;
+      }
+    }
+    if (hit === -1) {
+      ochre.style.transform = 'translateX(-110%)';
+      dark.style.transform = 'translateX(-110%)';
+      return;
+    }
+    // Crisp editorial horizontal wipe centered on exact cut beat
+    const p = clamp((hit + 0.22) / 0.46, 0, 1);
+    const xOchre = lerp(-105, 105, easeInOutCubic(p));
+    const pDark = clamp((hit + 0.25) / 0.46, 0, 1);
+    const xDark = lerp(-105, 105, easeInOutCubic(pDark));
+    ochre.style.transform = `translateX(${xOchre.toFixed(2)}%)`;
+    dark.style.transform = `translateX(${xDark.toFixed(2)}%)`;
+  }
+
+  function setTopChrome(sceneIdx, t) {
+    const chrome = el('top-chrome');
+    if (sceneIdx === 0 || sceneIdx === 7) {
+      chrome.style.opacity = '0';
+      return;
+    }
+    chrome.style.opacity = '1';
+    const spans = el('section-track').querySelectorAll('span');
+    spans.forEach(sp => {
+      const idx = Number(sp.dataset.idx);
+      sp.classList.toggle('active', idx === sceneIdx);
+    });
+  }
+
+  window.setTime = function(rawT) {
+    const t = clamp(rawT, 0, DURATION);
+    el('progress-fill').style.width = `${(t / DURATION * 100).toFixed(3)}%`;
+
+    let active = SCENES[0];
+    for (const s of SCENES) {
+      const node = el(s.id);
+      const isOn = t >= s.start && (t < s.end || (s === SCENES[SCENES.length - 1] && t <= s.end));
+      node.classList.toggle('visible', isOn);
+      if (isOn) active = s;
+    }
+
+    setTopChrome(active.idx, t);
+    updateWipe(t);
+
+    // Local time inside active scene
+    const lt = t - active.start;
+
+    // SCENE 0: INTRO (0..4s)
+    if (active.id === 'scene-intro') {
+      const bandP = easeOutQuart(prog(lt, 0, 0.55));
+      el('intro-band').style.transform = `scaleX(${bandP.toFixed(4)})`;
+      el('intro-band').style.transformOrigin = 'left center';
+      setPop(el('intro-mono'), prog(lt, 0.2, 0.55), 0.72);
+      setFadeSlide(el('intro-word'), prog(lt, 0.4, 0.6), -36, 0);
+      setFadeSlide(el('intro-tag'), prog(lt, 1.0, 0.55), 0, 22);
+      setFadeSlide(el('intro-pills'), prog(lt, 1.45, 0.55), 0, 18);
+    }
+
+    // SCENE 1: COLLECT (4..10s)
+    if (active.id === 'scene-collect') {
+      setFadeSlide(el('s1-copy'), prog(lt, 0.12, 0.65), -34, 0);
+      setFadeSlide(el('s1-frame'), prog(lt, 0.2, 0.7), 56, 0);
+      const cntP = easeOutCubic(prog(lt, 0.55, 1.7));
+      el('s1-cnt-comments').textContent = Math.round(1000 * cntP).toLocaleString('en-US');
+      el('s1-cnt-users').textContent = Math.round(899 * cntP).toLocaleString('en-US');
+      el('s1-cnt-time').textContent = (109.3 * cntP).toFixed(1) + 's';
+
+      // Smooth subtle zoom toward KPI + comparison table (img + reticles move as one rigid stage)
+      const zP = easeInOutCubic(prog(lt, 1.2, 4.2));
+      const scale = lerp(1.0, 1.16, zP);
+      const tx = lerp(0, -90, zP);
+      const ty = lerp(0, -96, zP);
+      el('s1-stage').style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const r1 = el('s1-ret1');
+      const r2 = el('s1-ret2');
+      r1.style.opacity = lt >= 1.4 && lt < 3.6 ? clamp((lt - 1.4) / 0.25).toFixed(3) : (lt >= 3.6 ? clamp(1 - (lt - 3.6) / 0.25).toFixed(3) : '0');
+      r2.style.opacity = lt >= 3.3 ? clamp((lt - 3.3) / 0.3).toFixed(3) : '0';
+    }
+
+    // SCENE 2: TRIAGE (10..16s)
+    if (active.id === 'scene-triage') {
+      setFadeSlide(el('s2-copy'), prog(lt, 0.12, 0.65), -34, 0);
+      setFadeSlide(el('s2-frame'), prog(lt, 0.2, 0.7), 56, 0);
+      const zP = easeInOutCubic(prog(lt, 0.9, 4.5));
+      const scale = lerp(1.0, 1.14, zP);
+      const tx = lerp(0, -76, zP);
+      const ty = lerp(0, -96, zP);
+      el('s2-stage').style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const r1 = el('s2-ret1');
+      const r2 = el('s2-ret2');
+      r1.style.opacity = lt >= 1.2 && lt < 3.4 ? clamp((lt - 1.2) / 0.25).toFixed(3) : (lt >= 3.4 ? clamp(1 - (lt - 3.4) / 0.25).toFixed(3) : '0');
+      r2.style.opacity = lt >= 3.0 ? clamp((lt - 3.0) / 0.3).toFixed(3) : '0';
+    }
+
+    // SCENE 3: INSIGHTS & VELOCITY (16..22s)
+    if (active.id === 'scene-insights') {
+      setFadeSlide(el('s3-copy'), prog(lt, 0.12, 0.65), -34, 0);
+      setFadeSlide(el('s3-frame'), prog(lt, 0.2, 0.7), 56, 0);
+      const zP = easeInOutCubic(prog(lt, 1.0, 4.3));
+      const scale = lerp(1.0, 1.12, zP);
+      const tx = lerp(0, -68, zP);
+      const ty = lerp(0, -86, zP);
+      el('s3-stage').style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const r1 = el('s3-ret1');
+      const r2 = el('s3-ret2');
+      r1.style.opacity = lt >= 1.3 && lt < 3.5 ? clamp((lt - 1.3) / 0.25).toFixed(3) : (lt >= 3.5 ? clamp(1 - (lt - 3.5) / 0.25).toFixed(3) : '0');
+      r2.style.opacity = lt >= 3.1 ? clamp((lt - 3.1) / 0.3).toFixed(3) : '0';
+    }
+
+    // SCENE 4: LOCAL AI ACP (22..26s)
+    if (active.id === 'scene-acp') {
+      setFadeSlide(el('s4-copy'), prog(lt, 0.1, 0.55), -34, 0);
+      setFadeSlide(el('s4-frame'), prog(lt, 0.15, 0.6), 56, 0);
+      const zP = easeInOutCubic(prog(lt, 0.6, 3.0));
+      const scale = lerp(1.0, 1.22, zP);
+      const tx = lerp(0, -124, zP);
+      const ty = lerp(0, -78, zP);
+      el('s4-stage').style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      const r1 = el('s4-ret1');
+      const r2 = el('s4-ret2');
+      r1.style.opacity = lt >= 0.85 && lt < 2.6 ? clamp((lt - 0.85) / 0.2).toFixed(3) : (lt >= 2.6 ? clamp(1 - (lt - 2.6) / 0.2).toFixed(3) : '0');
+      r2.style.opacity = lt >= 2.2 ? clamp((lt - 2.2) / 0.25).toFixed(3) : '0';
+    }
+
+    // SCENE 5: SENTIMENT, ABSA & PR RISK (26..32s)
+    if (active.id === 'scene-sentiment') {
+      setFadeSlide(el('s5-copy'), prog(lt, 0.12, 0.6), -34, 0);
+      const bp = easeOutCubic(prog(lt, 0.45, 1.3));
+      el('bar-raw-pos').style.width = (31 * bp).toFixed(2) + '%';
+      el('bar-raw-mix').style.width = (3 * bp).toFixed(2) + '%';
+      el('bar-raw-neu').style.width = (58 * bp).toFixed(2) + '%';
+      el('bar-raw-neg').style.width = (8 * bp).toFixed(2) + '%';
+      el('bar-wt-pos').style.width  = (51 * bp).toFixed(2) + '%';
+      el('bar-wt-neu').style.width  = (46 * bp).toFixed(2) + '%';
+      el('bar-wt-neg').style.width  = (3 * bp).toFixed(2) + '%';
+
+      // Smooth crossfade + slide from card A (05-ai-sentiment-absa) to card B (06-ai-executive-risk-summary)
+      const swap = easeInOutCubic(prog(lt, 2.75, 0.55));
+      el('s5-card-a').style.opacity = (1 - swap).toFixed(4);
+      el('s5-card-a').style.transform = `translate3d(${lerp(0, -40, swap).toFixed(1)}px, 0, 0)`;
+      el('s5-card-b').style.opacity = swap.toFixed(4);
+      el('s5-card-b').style.transform = `translate3d(${lerp(48, 0, swap).toFixed(1)}px, 0, 0)`;
+
+      el('s5-stage-a').style.transform = `scale(${lerp(1.0, 1.05, easeInOutCubic(prog(lt, 0, 2.8))).toFixed(4)})`;
+      el('s5-stage-b').style.transform = `scale(${lerp(1.0, 1.04, easeInOutCubic(prog(lt, 3.0, 3.0))).toFixed(4)})`;
+      const rr = el('s5-ret-risk');
+      rr.style.opacity = lt >= 3.5 ? clamp((lt - 3.5) / 0.25).toFixed(3) : '0';
+    }
+
+    // SCENE 6: FULL SUITE GRID (32..38s)
+    if (active.id === 'scene-suite') {
+      setFadeSlide(el('s6-header'), prog(lt, 0.08, 0.55), 0, -24);
+      const cards = el('s6-grid').querySelectorAll('.suite-card');
+      cards.forEach((card, i) => {
+        const delay = 0.22 + i * 0.09;
+        setFadeSlide(card, prog(lt, delay, 0.45), 0, 28);
+      });
+      setFadeSlide(el('s6-term'), prog(lt, 1.15, 0.5), 0, 22);
+    }
+
+    // SCENE 7: OUTRO (38..44s)
+    if (active.id === 'scene-outro') {
+      setPop(el('outro-brand'), prog(lt, 0.15, 0.6), 0.9);
+      setFadeSlide(el('outro-tag'), prog(lt, 0.6, 0.55), 0, 20);
+      setFadeSlide(el('outro-install'), prog(lt, 1.0, 0.55), 0, 20);
+      setFadeSlide(el('outro-meta'), prog(lt, 1.35, 0.55), 0, 16);
+    }
+  };
+
+  // Fit viewport cleanly when opened in normal browser
+  function fitViewport() {
+    const vp = el('viewport');
+    const sx = window.innerWidth / 1920;
+    const sy = window.innerHeight / 1080;
+    const s = Math.min(sx, sy);
+    vp.style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fitViewport);
+  fitViewport();
+
+  // Render mode hides preview UI
+  const params = new URLSearchParams(window.location.search);
+  const isRender = params.get('render') === '1';
+  if (isRender) {
+    el('controls').style.display = 'none';
+    el('viewport').style.transform = 'scale(1)';
+  }
+
+  // Interactive preview playback
+  let playing = false;
+  let currentTime = 0;
+  let lastTs = 0;
+  const scrubber = el('scrubber');
+  const readout = el('time-readout');
+  const btnPlay = el('btn-play');
+
+  function updateReadout(t) {
+    scrubber.value = t.toFixed(3);
+    readout.textContent = `${t.toFixed(1)}s / ${DURATION.toFixed(1)}s`;
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    currentTime += (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (currentTime >= DURATION) {
+      currentTime = DURATION;
+      playing = false;
+      btnPlay.textContent = 'Play';
+    }
+    window.setTime(currentTime);
+    updateReadout(currentTime);
+    if (playing) requestAnimationFrame(tick);
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (currentTime >= DURATION) currentTime = 0;
+    playing = !playing;
+    btnPlay.textContent = playing ? 'Pause' : 'Play';
+    lastTs = 0;
+    if (playing) requestAnimationFrame(tick);
+  });
+
+  scrubber.addEventListener('input', () => {
+    currentTime = Number(scrubber.value);
+    window.setTime(currentTime);
+    updateReadout(currentTime);
+  });
+
+  // Initial deterministic frame
+  window.setTime(0);
+  updateReadout(0);
+})();
+</script>
+</body>
+</html>
