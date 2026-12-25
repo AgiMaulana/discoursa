@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discoursa</title>
+  <script>
+    (function () {
+      var pref = "system";
+      try {
+        var saved = localStorage.getItem("ig-scraper-theme");
+        if (saved === "light" || saved === "dark" || saved === "system") pref = saved;
+      } catch (_) {}
+      var isDark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var root = document.documentElement;
+      root.dataset.themePref = pref;
+      root.dataset.theme = isDark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Full-Width Ochre Command Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">DC</div>
+          <div class="brand-copy">
+            <h1>Discoursa</h1>
+            <p class="subtitle">Local-first &middot; Multi-source social intelligence stays on your device</p>
+          </div>
+        </div>
+
+        <div class="auth-bar">
+          <div class="theme-menu-wrap" id="theme-menu-wrap">
+            <button
+              id="theme-trigger"
+              class="theme-trigger"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="theme-menu"
+              aria-label="Theme: Follow System"
+              title="Switch appearance theme"
+            >
+              <span class="theme-trigger-icon" id="theme-trigger-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="1"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+              </span>
+              <span class="theme-trigger-label" id="theme-trigger-label">System</span>
+              <svg class="theme-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div id="theme-menu" class="theme-menu hidden" role="menu" aria-label="Appearance theme">
+              <button type="button" class="theme-option" role="menuitemradio" data-theme-value="system" aria-checked="true">
+                <svg class="theme-opt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="14" rx="1"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+                <span class="theme-opt-text">Follow System</span>
+                <svg class="theme-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+              <button type="button" class="theme-option" role="menuitemradio" data-theme-value="light" aria-checked="false">
+                <svg class="theme-opt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"/>
+                  <line x1="12" y1="2" x2="12" y2="4"/>
+                  <line x1="12" y1="20" x2="12" y2="22"/>
+                  <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+                  <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+                  <line x1="2" y1="12" x2="4" y2="12"/>
+                  <line x1="20" y1="12" x2="22" y2="12"/>
+                  <line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/>
+                  <line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/>
+                </svg>
+                <span class="theme-opt-text">Light</span>
+                <svg class="theme-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+              <button type="button" class="theme-option" role="menuitemradio" data-theme-value="dark" aria-checked="false">
+                <svg class="theme-opt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span class="theme-opt-text">Dark</span>
+                <svg class="theme-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button
+            id="open-history-btn"
+            class="about-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="history-drawer"
+            title="Saved local scrape history"
+          >
+            <span class="about-trigger-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+            <span class="about-trigger-label">History</span>
+          </button>
+          <button
+            id="open-about-btn"
+            class="about-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="about-modal"
+            aria-label="About Discoursa"
+            title="About Discoursa"
+          >
+            <span class="about-trigger-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+            </span>
+            <span class="about-trigger-label">About</span>
+          </button>
+          <span id="auth-pill" class="status-pill status-muted">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text">Checking session&hellip;</span>
+          </span>
+          <button id="open-auth-btn" class="btn btn-ink" type="button">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Shell: Sidebar Navigation + Active Workspace -->
+    <div class="app-body">
+      <aside class="app-sidebar" aria-label="Toolkit workspaces">
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <button type="button" class="nav-item" data-workspace="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="inbox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span>Inbox</span>
+          </button>
+          <button type="button" class="nav-item active" data-workspace="collect" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Collect</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="intelligence">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>Intelligence</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="audience">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Audience</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="content">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Content</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="campaigns">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Campaigns</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Reports</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="listening">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span>Listening</span>
+          </button>
+          <button type="button" class="nav-item" data-workspace="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+        <div class="sidebar-footer">
+          <label class="sidebar-context-label" for="sidebar-ws-select">Client Workspace</label>
+          <select id="sidebar-ws-select" class="sidebar-ws-select" aria-label="Active client workspace">
+            <option value="default">Default Workspace</option>
+          </select>
+          <div class="sidebar-context-label" style="margin-top:8px">Active Dataset</div>
+          <div id="sidebar-active-dataset" class="sidebar-context-value">Live session</div>
+        </div>
+      </aside>
+
+      <div class="workspace-pages">
+    <!-- Collect Workspace -->
+    <main id="page-collect" class="workspace workspace-page">
+      <!-- URL Staging & Collection Band -->
+      <section class="stage-band" aria-label="Collect Instagram comments">
+        <div class="stage-primary">
+          <div class="url-field">
+            <div class="field-head">
+              <div class="field-head-left">
+                <label for="post-url">Instagram Post or Reel URL</label>
+                <button id="batch-mode-toggle" class="batch-toggle-btn" type="button" aria-pressed="false">Batch Campaign Mode</button>
+                <button id="open-import-modal-btn" class="batch-toggle-btn" type="button">Import File&hellip;</button>
+              </div>
+              <span id="url-hint" class="url-hint">Paste any /p/, /reel/, /tv/ link or shortcode</span>
+            </div>
+            <div class="url-row" id="single-url-wrap">
+              <div class="input-icon-wrap">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <input
+                  id="post-url"
+                  type="text"
+                  placeholder="https://www.instagram.com/reel/CBHH2KjI6BW/ or paste multiple lines for batch"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              <button id="scrape-btn" class="btn btn-primary" type="button">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Collect Comments</span>
+              </button>
+              <button id="cancel-btn" class="btn btn-danger hidden" type="button">Cancel</button>
+            </div>
+
+            <div id="batch-input-wrap" class="batch-input-wrap hidden">
+              <div class="batch-meta-row">
+                <input id="campaign-name-input" type="text" placeholder="Campaign name (e.g. Q4 Creator Launch)" autocomplete="off" />
+                <span id="batch-url-hint" class="url-hint">Paste one Instagram post or Reel URL per line</span>
+              </div>
+              <div class="batch-row">
+                <textarea id="batch-urls" rows="4" placeholder="https://www.instagram.com/reel/ABC123/&#10;https://www.instagram.com/p/DEF456/&#10;GHI789" spellcheck="false"></textarea>
+                <div class="batch-actions-col">
+                  <button id="batch-scrape-btn" class="btn btn-primary" type="button">Collect Campaign</button>
+                  <button id="batch-cancel-btn" class="btn btn-danger hidden" type="button">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Essential Marketer Controls Strip -->
+        <div class="controls-strip">
+          <div class="control-group">
+            <span class="control-label" id="limit-label">Volume</span>
+            <div class="segmented" id="limit-group" role="group" aria-labelledby="limit-label">
+              <button type="button" class="seg-btn active" data-limit="100">100</button>
+              <button type="button" class="seg-btn" data-limit="500">500</button>
+              <button type="button" class="seg-btn" data-limit="1000">1,000</button>
+              <button type="button" class="seg-btn" data-limit="0">All</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="toggle-check">
+              <input id="include-replies" type="checkbox" />
+              <span class="check-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>Include replies</span>
+            </label>
+          </div>
+
+          <div class="control-group format-quick">
+            <span class="control-label">Export</span>
+            <label class="chip-check">
+              <input type="checkbox" name="format" value="xlsx" checked />
+              <span class="check-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>Excel (.xlsx)</span>
+            </label>
+            <label class="chip-check">
+              <input type="checkbox" name="format" value="csv" />
+              <span class="check-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>CSV</span>
+            </label>
+          </div>
+
+          <button
+            id="advanced-toggle-btn"
+            class="advanced-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="advanced-drawer"
+          >
+            <span>Advanced</span>
+            <span id="advanced-indicator" class="adv-dot hidden" aria-hidden="true"></span>
+            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Collapsible Advanced Settings Drawer -->
+        <div id="advanced-drawer" class="advanced-drawer hidden">
+          <div class="advanced-grid">
+            <div class="adv-field">
+              <label for="output-dir">Export Folder</label>
+              <div class="folder-row">
+                <input id="output-dir" type="text" readonly />
+                <button id="choose-folder-btn" class="btn btn-outline btn-sm" type="button">Choose&hellip;</button>
+              </div>
+            </div>
+
+            <div class="adv-field">
+              <label for="engine-select">Collection Engine</label>
+              <select id="engine-select">
+                <option value="auto" selected>Auto (Fast API &rarr; Browser fallback)</option>
+                <option value="api">Fast API Only</option>
+                <option value="browser">Browser Interception</option>
+              </select>
+            </div>
+
+            <div class="adv-field">
+              <span class="adv-label">Developer Formats</span>
+              <div class="dev-formats">
+                <label class="chip-check">
+                  <input type="checkbox" name="format" value="json" />
+                  <span class="check-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </span>
+                  <span>JSON</span>
+                </label>
+                <label class="chip-check">
+                  <input type="checkbox" name="format" value="jsonl" />
+                  <span class="check-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </span>
+                  <span>JSONL</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Scrape Progress Bar -->
+        <div id="progress-wrap" class="progress-wrap hidden" role="status" aria-live="polite">
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <span id="progress-label" class="progress-label">Connecting to Instagram&hellip;</span>
+        </div>
+
+        <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
+      </section>
+
+      <!-- Results Workspace (Always-Visible Operate KPI Strip + Campaign Comments Sheet) -->
+      <section id="results-card" class="results-section" aria-label="Collected comments">
+        <!-- 4-Column Structural KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-label">Comments</span>
+            <strong id="stat-count" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Replies</span>
+            <strong id="stat-replies" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Unique Users</span>
+            <strong id="stat-users" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Elapsed</span>
+            <strong id="stat-elapsed" class="kpi-value">&mdash;</strong>
+          </div>
+        </div>
+
+        <div id="warnings-box" class="banner banner-warn hidden" role="status"></div>
+        <div id="diff-banner" class="banner banner-ok hidden" role="status"></div>
+
+        <!-- Campaign Multi-Post Comparison Strip -->
+        <div id="campaign-comparison-strip" class="campaign-comparison hidden">
+          <div class="cmp-header">
+            <span class="insight-title">Campaign Comparison (Click a post row to filter sheet)</span>
+          </div>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th>Post</th>
+                  <th>Status</th>
+                  <th class="num">Comments</th>
+                  <th class="num">Unique Users</th>
+                  <th class="num">Avg Likes</th>
+                  <th class="num">Questions %</th>
+                  <th class="num">Noise %</th>
+                </tr>
+              </thead>
+              <tbody id="campaign-comparison-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Framed Comments Sheet -->
+        <div class="results-sheet">
+          <div id="sheet-view-tabs" class="view-tabs hidden" role="tablist" aria-label="Results workspace view">
+            <button type="button" class="view-tab-btn active" data-view-tab="comments" role="tab" aria-selected="true">Comments Sheet</button>
+            <button type="button" class="view-tab-btn" data-view-tab="ai-report" role="tab" aria-selected="false">AI Insights Report</button>
+          </div>
+
+          <div id="comments-view-wrap">
+          <div id="collection-provenance" class="collection-provenance muted-text small" role="status"></div>
+          <!-- Sticky Scope & Export Bar -->
+          <div class="sheet-header">
+            <div class="filter-chips" id="filter-group" role="group" aria-label="Quick comment filters">
+              <button type="button" class="filter-chip active" data-filter="all">All (0)</button>
+              <button type="button" class="filter-chip" data-filter="top">Top Liked (0)</button>
+              <button type="button" class="filter-chip" data-filter="questions">Questions (0)</button>
+              <button type="button" class="filter-chip" data-filter="intent">Buying Intent (0)</button>
+              <button type="button" class="filter-chip filter-chip-risk" data-filter="risk">Risk / Support (0)</button>
+              <button type="button" class="filter-chip hidden" data-filter="watchlist" id="watchlist-chip">Watchlist (0)</button>
+              <button type="button" class="filter-chip" data-filter="verified">Verified (0)</button>
+              <button type="button" class="filter-chip" data-filter="replies">Replies (0)</button>
+              <button type="button" class="filter-chip hidden" data-filter="unanswered" id="unanswered-chip">Unanswered (0)</button>
+              <button type="button" class="filter-chip hidden filter-chip-new" data-filter="new" id="new-since-chip">New Since Last Run (0)</button>
+              <button type="button" class="filter-chip" data-filter="starred">Starred (0)</button>
+            </div>
+            <div class="sheet-tools">
+              <button type="button" id="insights-toggle-btn" class="btn btn-outline btn-sm" aria-expanded="false" aria-controls="insights-drawer" disabled>
+                <span>Insights</span>
+              </button>
+              <button type="button" id="giveaway-open-btn" class="btn btn-outline btn-sm" disabled>
+                <span>Giveaway Picker</span>
+              </button>
+              <button type="button" id="ai-insights-open-btn" class="btn btn-ink btn-sm" title="Run built-in AI sentiment &amp; aspect analysis or import summary_stats.json">
+                <span>AI Insights</span>
+              </button>
+              <button type="button" id="copy-ai-prompt-btn" class="btn btn-outline btn-sm" disabled title="Copy ready-to-use AI sentiment &amp; aspect analysis prompt">
+                <span>AI Prompt</span>
+              </button>
+              <div class="export-menu-wrap" id="export-menu-wrap">
+                <button type="button" id="export-menu-btn" class="btn btn-outline btn-sm" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" disabled>
+                  <span>Export View &#9662;</span>
+                </button>
+                <div id="export-menu" class="popover-menu hidden" role="menu" aria-label="Curated export options">
+                  <div class="popover-section">
+                    <label class="toggle-check">
+                      <input id="export-anonymize-toggle" type="checkbox" />
+                      <span class="check-box" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </span>
+                      <span>Anonymize @handles (client-safe)</span>
+                    </label>
+                  </div>
+                  <div class="popover-section muted-text small" style="padding:6px 12px">Current View exports use the active sheet filters (chip, search, hide noise, time window, post). Starred and Triage exports cover the whole collected dataset regardless of view filters.</div>
+                  <div class="popover-actions">
+                    <button type="button" class="popover-item" id="export-view-xlsx-btn" role="menuitem">Export Current View (.xlsx)</button>
+                    <button type="button" class="popover-item" id="export-view-csv-btn" role="menuitem">Export Current View (.csv)</button>
+                    <button type="button" class="popover-item" id="export-starred-xlsx-btn" role="menuitem">Export Starred Shortlist (.xlsx)</button>
+                    <button type="button" class="popover-item" id="export-starred-csv-btn" role="menuitem">Export Starred Shortlist (.csv)</button>
+                    <button type="button" class="popover-item" id="export-triage-xlsx-btn" role="menuitem">Export Triage Handoff (.xlsx)</button>
+                    <button type="button" class="popover-item" id="export-triage-csv-btn" role="menuitem">Export Triage Handoff (.csv)</button>
+                  </div>
+                </div>
+              </div>
+              <div id="file-actions" class="file-actions"></div>
+            </div>
+          </div>
+
+          <!-- Collapsible Marketer Insights Drawer -->
+          <div id="insights-drawer" class="insights-drawer hidden">
+            <div class="insights-top-row">
+              <div class="brand-handle-wrap">
+                <label for="brand-handle-input">Brand @handle (tracks unanswered comments)</label>
+                <div class="brand-handle-row">
+                  <input id="brand-handle-input" type="text" placeholder="@yourbrand" autocomplete="off" spellcheck="false" />
+                  <button type="button" id="brand-handle-clear" class="btn btn-outline btn-sm hidden">Clear</button>
+                </div>
+              </div>
+              <div class="insights-quick-actions">
+                <button type="button" id="copy-highlights-btn" class="btn btn-outline btn-sm">Copy Starred Quotes</button>
+                <button type="button" id="open-top-quote-card-btn" class="btn btn-outline btn-sm">Quote Card</button>
+              </div>
+            </div>
+            <div class="velocity-box" id="velocity-section">
+              <div class="velocity-head">
+                <span class="insight-title">Engagement Velocity (Click bar to filter window)</span>
+                <div class="velocity-meta">
+                  <div id="velocity-stats" class="velocity-stats"></div>
+                  <button type="button" id="velocity-clear-btn" class="btn btn-outline btn-xs hidden">Clear Window</button>
+                </div>
+              </div>
+              <div id="velocity-chart-wrap" class="velocity-chart-wrap"></div>
+            </div>
+            <div class="insights-grid">
+              <div class="insight-box">
+                <span class="insight-title">Top Keywords</span>
+                <div id="insight-keywords" class="insight-pills"><span class="muted-text small">No keywords yet</span></div>
+              </div>
+              <div class="insight-box">
+                <span class="insight-title">Hashtags &amp; @Mentions</span>
+                <div id="insight-tags" class="insight-pills"><span class="muted-text small">None found</span></div>
+              </div>
+              <div class="insight-box">
+                <span class="insight-title">Top Commenters</span>
+                <div id="insight-commenters" class="insight-pills"><span class="muted-text small">None yet</span></div>
+              </div>
+            </div>
+            <details class="keyword-packs-details">
+              <summary>Customize Intent, Risk &amp; Watchlist Keyword Packs</summary>
+              <div class="keyword-packs-grid">
+                <div class="pack-field">
+                  <label for="pack-intent-input">Buying Intent Terms (comma-separated)</label>
+                  <input id="pack-intent-input" type="text" autocomplete="off" />
+                </div>
+                <div class="pack-field">
+                  <label for="pack-risk-input">Risk / Support Terms (comma-separated)</label>
+                  <input id="pack-risk-input" type="text" autocomplete="off" />
+                </div>
+                <div class="pack-field">
+                  <label for="pack-watchlist-input">Custom Watchlist (SKUs, competitors, promo codes)</label>
+                  <input id="pack-watchlist-input" type="text" placeholder="e.g. matte-red, competitorx, PROMO20" autocomplete="off" />
+                </div>
+              </div>
+              <div class="keyword-packs-actions">
+                <button type="button" id="pack-reset-btn" class="btn btn-outline btn-sm">Reset Defaults</button>
+              </div>
+            </details>
+          </div>
+
+          <!-- Search, Sort, Noise Toggle, and Live Count Bar -->
+          <div class="table-toolbar">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input id="search-input" type="search" placeholder="Search comments by @handle or keyword&hellip;" />
+            </div>
+
+            <div class="toolbar-right">
+              <button type="button" id="ai-filter-pill" class="window-pill hidden" title="Click to clear AI emotion/aspect filter"></button>
+              <button type="button" id="time-window-pill" class="window-pill hidden" title="Click to clear time window filter"></button>
+              <select id="post-filter-select" class="sort-select hidden" aria-label="Filter by campaign post"></select>
+              <select id="triage-filter-select" class="sort-select" aria-label="Filter by triage tag">
+                <option value="">Triage: All</option>
+                <option value="any">Triage: Any Tagged</option>
+                <option value="lead">Triage: Lead</option>
+                <option value="support">Triage: Support</option>
+                <option value="testimonial">Triage: Testimonial</option>
+                <option value="faq">Triage: FAQ</option>
+                <option value="replied">Triage: Replied</option>
+              </select>
+              <label class="toggle-check noise-toggle" title="Hide emoji-only, @tag-only, and promo spam comments">
+                <input id="hide-noise-toggle" type="checkbox" />
+                <span class="check-box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span id="hide-noise-label">Hide noise</span>
+              </label>
+              <label class="sr-only" for="sort-select">Sort comments</label>
+              <select id="sort-select" class="sort-select">
+                <option value="default">Sort: Collected Order</option>
+                <option value="likes-desc">Sort: Most Liked</option>
+                <option value="date-desc">Sort: Newest First</option>
+                <option value="date-asc">Sort: Oldest First</option>
+              </select>
+            <span id="table-count" class="scope-count">0 comments collected</span>
+          </div>
+        </div>
+        <div id="action-scope-hint" class="muted-text small action-scope-hint" role="status"></div>
+
+          <!-- Scrollable Comments Table -->
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-user">Account</th>
+                  <th class="col-comment">Comment</th>
+                  <th class="col-likes num">
+                    <button type="button" id="sort-likes-btn" class="th-sort-btn" title="Sort by likes">
+                      <span>Likes</span>
+                      <svg class="sort-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                    </button>
+                  </th>
+                  <th class="col-date">Date (UTC)</th>
+                  <th class="col-action"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="comments-tbody">
+                <tr class="empty-table-row">
+                  <td colspan="5">
+                    <div class="empty-inline">
+                      <strong>No campaign comments collected yet</strong>
+                      <p>Paste any Instagram post or Reel URL above and click <strong>Collect Comments</strong> to populate this sheet and export Excel or CSV reports.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          </div> <!-- /#comments-view-wrap -->
+
+          <div id="ai-report-view" class="ai-report-view hidden">
+            <div id="ai-report-content"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Audience Intelligence Workspace (v3.1) -->
+    <section id="page-audience" class="workspace workspace-page hidden" aria-label="Audience Intelligence">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Audience Intelligence</h2>
+            <p class="muted-text small">Compare commenters across collected or imported datasets, track returning audiences, and discover brand advocates.</p>
+          </div>
+          <div class="ws-page-actions">
+            <button id="aud-refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+            <button id="aud-export-xlsx-btn" class="btn btn-outline btn-sm" type="button" disabled>Export XLSX</button>
+            <button id="aud-export-csv-btn" class="btn btn-outline btn-sm" type="button" disabled>Export CSV</button>
+          </div>
+        </div>
+
+        <div class="aud-controls-grid">
+          <div class="adv-field">
+            <label for="aud-snapshots-list">Selected Datasets / Snapshots (choose 2+ for overlap)</label>
+            <div id="aud-snapshots-list" class="aud-check-list">
+              <span class="muted-text small">Collect or import comments to analyze audiences.</span>
+            </div>
+          </div>
+          <div class="adv-field">
+            <label for="aud-baseline-select">Baseline Period / Prior Snapshot (Returning Commenters)</label>
+            <select id="aud-baseline-select">
+              <option value="">None (No returning comparison)</option>
+            </select>
+            <label class="small" style="display:flex;align-items:center;gap:6px;margin-top:6px">
+              <input id="aud-dedup-toggle" type="checkbox" />
+              Deduplicate overlapping snapshots automatically (keep newest/largest per post)
+            </label>
+            <div class="aud-threshold-row">
+              <label class="small">Advocate min posts <input id="aud-min-posts" type="number" min="1" max="20" value="1" class="input-mini" /></label>
+              <label class="small">Min comments <input id="aud-min-comments" type="number" min="2" max="50" value="2" class="input-mini" /></label>
+              <button id="aud-run-btn" class="btn btn-primary btn-sm" type="button">Analyze Audience</button>
+            </div>
+          </div>
+        </div>
+        <div id="aud-feedback" class="banner hidden" role="status"></div>
+      </div>
+
+      <div id="aud-results-wrap" class="ws-results-stack">
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <span class="kpi-label">Observed Comments</span>
+            <strong id="aud-kpi-comments" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Unique Commenters</span>
+            <strong id="aud-kpi-users" class="kpi-value">0</strong>
+            <span id="aud-kpi-coverage" class="kpi-sub">Coverage: &mdash;</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Substantive Rate</span>
+            <strong id="aud-kpi-substantive" class="kpi-value">0%</strong>
+            <span id="aud-kpi-intent" class="kpi-sub">Buying intent: 0%</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Returning Commenters</span>
+            <strong id="aud-kpi-returning" class="kpi-value">N/A</strong>
+            <span id="aud-kpi-returning-sub" class="kpi-sub">Select a baseline</span>
+          </div>
+        </div>
+
+        <div id="aud-coverage-notes" class="banner banner-warn hidden" role="status"></div>
+        <div id="aud-scope-banner" class="scope-banner hidden" role="status"></div>
+        <div id="aud-overlap-warnings" class="banner banner-warn hidden" role="status"></div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Pairwise Audience Overlap Matrix</h3>
+            <span class="muted-text small">ID-first matching with safe handle fallback &middot; Jaccard = Shared / Union</span>
+          </div>
+          <div id="aud-overlap-body" class="ws-card-body">
+            <p class="muted-text small">Select two or more snapshots (or a multi-post campaign) to compute audience overlap.</p>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Advocate Candidates &amp; Repeat Commenters</h3>
+            <span class="muted-text small">Supportive repeat voices for human review</span>
+          </div>
+          <div id="aud-advocates-body" class="ws-card-body">
+            <p class="muted-text small">Run analysis to surface repeat supportive commenters with source quotes.</p>
+          </div>
+        </div>
+
+          <div class="ws-card">
+            <div class="ws-card-head">
+              <h3>Classification Review (Heuristic Labels)</h3>
+              <span class="muted-text small">Heuristic keyword/rule estimates &mdash; inspect evidence, confirm, correct, or exclude</span>
+            </div>
+            <div id="aud-classifications-body" class="ws-card-body">
+              <p class="muted-text small">Run analysis to inspect classification evidence and adjust labels.</p>
+            </div>
+          </div>
+
+          <div class="ws-card">
+            <div class="ws-card-head">
+              <h3>Baseline Creator / Group Comparison</h3>
+            <span class="muted-text small">Observed volume, substantive rate, buying intent, and peer overlap</span>
+          </div>
+          <div id="aud-creators-body" class="ws-card-body">
+            <p class="muted-text small">Run analysis to compare groups side by side.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content & Community Strategy Workspace (v3.2) -->
+    <section id="page-content" class="workspace workspace-page hidden" aria-label="Content and Community Strategy">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Content &amp; Community Strategy</h2>
+            <p class="muted-text small">Turn audience comments into grounded hooks, Reel scripts, carousels, FAQ/testimonial libraries, leads, and product feedback.</p>
+          </div>
+          <div class="ws-page-actions">
+            <select id="cnt-snap-select" aria-label="Dataset scope"></select>
+            <label class="toggle-check">
+              <input id="cnt-like-weight" type="checkbox" checked />
+              <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+              <span>Like-weighted rank</span>
+            </label>
+            <button id="cnt-refresh-opps-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn cnt-subtab active" data-cnt-tab="opportunities" role="tab" aria-selected="true">Opportunities</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="gaps" role="tab" aria-selected="false">Gaps &amp; Repurpose</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="calendar" role="tab" aria-selected="false">Editorial Calendar</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="creativelab" role="tab" aria-selected="false">Creative Lab</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="ugc" role="tab" aria-selected="false">UGC Rights</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="drafts" role="tab" aria-selected="false">Saved Drafts</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="voice" role="tab" aria-selected="false">Brand Voice</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="library" role="tab" aria-selected="false">FAQ &amp; Testimonials</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="leads" role="tab" aria-selected="false">Leads Pipeline</button>
+          <button type="button" class="tab-btn cnt-subtab" data-cnt-tab="feedback" role="tab" aria-selected="false">Product Feedback</button>
+        </div>
+        <div id="cnt-feedback" class="banner hidden" role="status" style="margin-top:8px"></div>
+        <div id="cnt-scope-banner" class="scope-banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div id="cnt-panel-opportunities" class="ws-card">
+          <div class="ws-card-head"><h3>Evidence-Linked Content Opportunities</h3></div>
+          <div id="cnt-opps-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="cnt-panel-gaps" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>Content Gap Analysis &amp; 1&rarr;4 Repurposing Studio</h3>
+            <span class="muted-text small">Finds high-demand audience topics missing from posts/FAQs &amp; turns 1 insight into Reel + Carousel + Story + Caption</span>
+          </div>
+          <div id="cnt-gaps-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="cnt-panel-calendar" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>Editorial Content Calendar (Drag &amp; Drop Stages)</h3>
+            <button id="cnt-cal-autofill-btn" class="btn btn-ink btn-xs" type="button">Auto-Populate from Content Gaps</button>
+          </div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="cnt-cal-title">Content Title</label><input id="cnt-cal-title" type="text" placeholder="e.g. Travel Size Serum Reveal Reel" /></div>
+              <div class="modal-field"><label for="cnt-cal-format">Format</label><select id="cnt-cal-format"><option value="reel">Reel</option><option value="carousel">Carousel</option><option value="story">Story</option><option value="feed">Feed Post</option><option value="tiktok">TikTok</option></select></div>
+              <div class="modal-field"><label for="cnt-cal-pillar">Content Pillar</label><input id="cnt-cal-pillar" type="text" placeholder="Education / Conversion / UGC" /></div>
+              <div class="modal-field"><label for="cnt-cal-date">Scheduled Date</label><input id="cnt-cal-date" type="date" /></div>
+              <div class="modal-field"><label for="cnt-cal-assignee">Owner</label><input id="cnt-cal-assignee" type="text" placeholder="e.g. Nadia" /></div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="cnt-cal-add-btn" class="btn btn-primary btn-sm" type="button">Add to Calendar</button>
+            </div>
+            <div id="cnt-cal-board" class="cal-board" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div id="cnt-panel-creativelab" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>Creative Performance Lab &amp; Fatigue Detection</h3>
+            <span class="muted-text small">Compares hooks, CTAs, storytelling styles, and creative angles against audience reactions</span>
+          </div>
+          <div id="cnt-creativelab-body" class="ws-card-body"></div>
+        </div>
+
+        <div id="cnt-panel-ugc" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>UGC Management (Permissions, Usage Rights &amp; Publishing)</h3>
+            <button id="cnt-ugc-discover-btn" class="btn btn-primary btn-xs" type="button">Auto-Discover Testimonials</button>
+          </div>
+          <div id="cnt-ugc-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="cnt-panel-drafts" class="ws-card hidden">
+          <div class="ws-card-head"><h3>Editable Content Drafts (Versioned)</h3></div>
+          <div id="cnt-drafts-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="cnt-panel-voice" class="ws-card hidden">
+          <div class="ws-card-head"><h3>Workspace Brand Voice Profile</h3></div>
+          <div class="ws-card-body">
+            <input type="hidden" id="cnt-voice-id" />
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="cnt-voice-name">Profile Name</label><input id="cnt-voice-name" type="text" /></div>
+              <div class="modal-field"><label for="cnt-voice-lang">Language</label><input id="cnt-voice-lang" type="text" placeholder="en / id / bilingual" /></div>
+              <div class="modal-field"><label for="cnt-voice-audience">Target Audience</label><input id="cnt-voice-audience" type="text" placeholder="e.g. Gen-Z skincare buyers" /></div>
+              <div class="modal-field"><label for="cnt-voice-tone">Tone</label><input id="cnt-voice-tone" type="text" placeholder="e.g. Warm, expert, concise" /></div>
+            </div>
+            <div class="modal-field" style="margin-top:10px"><label for="cnt-voice-guidelines">Editorial Guidelines</label><textarea id="cnt-voice-guidelines" rows="3"></textarea></div>
+            <div class="modal-field" style="margin-top:10px"><label for="cnt-voice-prohibited">Prohibited Phrases (comma-separated)</label><input id="cnt-voice-prohibited" type="text" placeholder="miracle cure, 100% guaranteed" /></div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
+              <button id="cnt-save-voice-btn" class="btn btn-primary btn-sm" type="button">Save Brand Voice</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="cnt-panel-library" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>FAQ &amp; Testimonial Library</h3>
+            <button id="cnt-export-lib-btn" class="btn btn-outline btn-xs" type="button">Export Approved CSV</button>
+          </div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="cnt-lib-kind">Kind</label><select id="cnt-lib-kind"><option value="faq">FAQ</option><option value="testimonial">Testimonial</option></select></div>
+              <div class="modal-field"><label for="cnt-lib-title">Title</label><input id="cnt-lib-title" type="text" placeholder="Short label" /></div>
+              <div class="modal-field"><label for="cnt-lib-approval">Approval</label><select id="cnt-lib-approval"><option value="approved">Approved</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></div>
+              <div class="modal-field"><label for="cnt-lib-permission">Reuse Permission</label><select id="cnt-lib-permission"><option value="granted_anonymous">Granted (Anonymous)</option><option value="granted_public">Granted (Public @handle)</option><option value="requested">Requested</option><option value="unknown">Unknown</option><option value="denied">Denied</option></select></div>
+            </div>
+            <div class="modal-field" style="margin-top:8px"><label for="cnt-lib-quote">Question or Quote</label><textarea id="cnt-lib-quote" rows="2"></textarea></div>
+            <div class="modal-field" style="margin-top:8px"><label for="cnt-lib-reply">Suggested Response / Copy</label><textarea id="cnt-lib-reply" rows="2"></textarea></div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="cnt-add-lib-btn" class="btn btn-primary btn-sm" type="button">Add Library Entry</button>
+            </div>
+            <div id="cnt-library-list" class="ws-list-box" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div id="cnt-panel-leads" class="ws-card hidden">
+          <div class="ws-card-head">
+            <h3>Community Leads &amp; Follow-up Pipeline</h3>
+            <div style="display:flex;gap:6px">
+              <button id="cnt-sync-leads-btn" class="btn btn-primary btn-xs" type="button">Scan Unanswered Leads</button>
+              <button id="cnt-export-leads-btn" class="btn btn-outline btn-xs" type="button">Export Leads CSV</button>
+            </div>
+          </div>
+          <div id="cnt-leads-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="cnt-panel-feedback" class="ws-card hidden">
+          <div class="ws-card-head"><h3>Product Feedback Tracker</h3></div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="cnt-fb-topic">Topic</label><input id="cnt-fb-topic" type="text" placeholder="e.g. Travel-size bottle request" /></div>
+              <div class="modal-field"><label for="cnt-fb-product">Product</label><input id="cnt-fb-product" type="text" placeholder="e.g. Glow Serum" /></div>
+              <div class="modal-field"><label for="cnt-fb-type">Type</label><select id="cnt-fb-type"><option value="request">Request</option><option value="complaint">Complaint</option><option value="praise">Praise</option><option value="bug">Bug</option></select></div>
+              <div class="modal-field"><label for="cnt-fb-freq">Observed Frequency</label><input id="cnt-fb-freq" type="number" min="1" value="1" /></div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="cnt-add-fb-btn" class="btn btn-primary btn-sm" type="button">Log Product Feedback</button>
+            </div>
+            <div id="cnt-feedback-list" class="ws-list-box" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Campaigns, Influencer & Competitor Workspace (v3.3) -->
+    <section id="page-campaigns" class="workspace workspace-page hidden" aria-label="Campaigns, Influencers and Competitors">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Campaigns, KOL &amp; Competitor Comparison</h2>
+            <p class="muted-text small">Compare creator and competitor groups with consistent denominators, content format performance, and traceable cost efficiency.</p>
+          </div>
+          <div class="ws-page-actions">
+            <select id="cmp-campaign-select" aria-label="Campaign filter"></select>
+            <button id="cmp-eval-btn" class="btn btn-primary btn-sm" type="button">Evaluate Groups</button>
+            <button id="cmp-export-btn" class="btn btn-outline btn-sm" type="button" disabled>Export Workbook</button>
+          </div>
+        </div>
+        <div id="cmp-feedback" class="banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div id="cmp-scope-banner" class="scope-banner hidden" role="status"></div>
+        <div id="cmp-coverage-warnings" class="banner banner-warn hidden" role="status"></div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Creator &amp; KOL Efficiency Comparison</h3>
+            <span class="muted-text small">Multi-post deals deduplicated by collaboration ID &middot; Mixed currencies display N/A</span>
+          </div>
+          <div id="cmp-groups-table" class="ws-card-body">
+            <p class="muted-text small">Click <strong>Evaluate Groups</strong> to compare creators, competitors, and unit economics.</p>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Content Performance by Format, Product &amp; Tag</h3></div>
+          <div id="cmp-content-perf-body" class="ws-card-body"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Cross-Brand &amp; Competitor Topic Prevalence</h3></div>
+          <div id="cmp-topics-body" class="ws-card-body"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>KOL Fraud / Authenticity Indicators, Message Alignment &amp; Renewal</h3>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <input id="cmp-target-msgs" type="text" placeholder="Target messages (comma-separated)…" style="width:230px;padding:4px 8px;font-size:12px" />
+              <button id="cmp-kol-audit-btn" class="btn btn-ink btn-xs" type="button">Run KOL Authenticity Audit</button>
+            </div>
+          </div>
+          <div id="cmp-kol-intel-table" class="ws-card-body"></div>
+        </div>
+
+        <div class="aud-controls-grid">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>KOL Shortlist &amp; Sponsored Disclosure Checklist</h3></div>
+            <div class="ws-card-body">
+              <div class="giveaway-grid">
+                <div class="modal-field"><label for="cmp-sh-handle">Creator @Handle</label><input id="cmp-sh-handle" type="text" placeholder="@nadia_beauty" /></div>
+                <div class="modal-field"><label for="cmp-sh-tier">Tier</label><select id="cmp-sh-tier"><option value="nano">Nano</option><option value="micro" selected>Micro</option><option value="mid">Mid</option><option value="macro">Macro</option></select></div>
+                <div class="modal-field"><label for="cmp-sh-fee">Est. Fee</label><input id="cmp-sh-fee" type="number" min="0" value="5000000" /></div>
+                <div class="modal-field"><label for="cmp-sh-cur">Currency</label><input id="cmp-sh-cur" type="text" value="IDR" /></div>
+              </div>
+              <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+                <button id="cmp-add-shortlist-btn" class="btn btn-outline btn-sm" type="button">Add to Shortlist</button>
+              </div>
+              <div id="cmp-shortlist-list" class="ws-list-box" style="margin-top:10px"></div>
+            </div>
+          </div>
+
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>KOL Budget Allocation Simulator</h3></div>
+            <div class="ws-card-body">
+              <div class="giveaway-grid">
+                <div class="modal-field"><label for="cmp-sim-budget">Total Campaign Budget</label><input id="cmp-sim-budget" type="number" min="0" value="50000000" /></div>
+                <div class="modal-field"><label for="cmp-sim-cur">Currency</label><input id="cmp-sim-cur" type="text" value="IDR" /></div>
+              </div>
+              <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+                <button id="cmp-sim-run-btn" class="btn btn-primary btn-sm" type="button">Simulate Optimal Allocation</button>
+              </div>
+              <div id="cmp-sim-result" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Campaign Experiment Tracker (A/B Hypotheses &amp; Lessons)</h3></div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="cmp-exp-title">Experiment Title</label><input id="cmp-exp-title" type="text" placeholder="e.g. Question Hook vs Direct Promo" /></div>
+              <div class="modal-field"><label for="cmp-exp-metric">Primary Metric</label><select id="cmp-exp-metric"><option value="intent_rate">Buying Intent Rate %</option><option value="substantive_rate">Substantive Rate %</option><option value="praise_rate">Praise Rate %</option><option value="avg_likes">Avg Comment Likes</option></select></div>
+              <div class="modal-field"><label for="cmp-exp-va-label">Variant A Label</label><input id="cmp-exp-va-label" type="text" value="Variant A" /></div>
+              <div class="modal-field"><label for="cmp-exp-va-sc">Variant A Shortcodes</label><input id="cmp-exp-va-sc" type="text" placeholder="POSTA, POSTB" /></div>
+              <div class="modal-field"><label for="cmp-exp-vb-label">Variant B Label</label><input id="cmp-exp-vb-label" type="text" value="Variant B" /></div>
+              <div class="modal-field"><label for="cmp-exp-vb-sc">Variant B Shortcodes</label><input id="cmp-exp-vb-sc" type="text" placeholder="POSTC, POSTD" /></div>
+            </div>
+            <div class="modal-field" style="margin-top:8px"><label for="cmp-exp-hyp">Hypothesis</label><input id="cmp-exp-hyp" type="text" placeholder="e.g. Opening with a skin-type question increases buying intent comments by 20%" /></div>
+            <div class="modal-field" style="margin-top:8px"><label for="cmp-exp-lessons">Lessons Learned (Optional)</label><input id="cmp-exp-lessons" type="text" placeholder="Notes for future campaigns…" /></div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="cmp-add-exp-btn" class="btn btn-primary btn-sm" type="button">Log Experiment</button>
+            </div>
+            <div id="cmp-experiments-list" class="ws-list-box" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="aud-controls-grid">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Creator &amp; Competitor Registry</h3></div>
+            <div class="ws-card-body">
+              <div class="giveaway-grid">
+                <div class="modal-field"><label for="cmp-cr-label">Display Label</label><input id="cmp-cr-label" type="text" placeholder="e.g. KOL Nadia" /></div>
+                <div class="modal-field"><label for="cmp-cr-handle">IG @Handle</label><input id="cmp-cr-handle" type="text" placeholder="@nadia" /></div>
+                <div class="modal-field"><label for="cmp-cr-role">Role</label><select id="cmp-cr-role"><option value="creator">Creator / KOL</option><option value="own_brand">Own Brand</option><option value="competitor">Competitor</option></select></div>
+              </div>
+              <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+                <button id="cmp-add-cr-btn" class="btn btn-outline btn-sm" type="button">Add to Registry</button>
+              </div>
+              <div id="cmp-creators-registry" class="ws-list-box" style="margin-top:10px"></div>
+            </div>
+          </div>
+
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Manual Business Metrics Entry</h3></div>
+            <div class="ws-card-body">
+              <div class="giveaway-grid">
+                <div class="modal-field"><label for="cmp-bm-creator">Creator / Group Label</label><input id="cmp-bm-creator" type="text" placeholder="Matches group name or @handle" /></div>
+                <div class="modal-field"><label for="cmp-bm-name">Metric</label><select id="cmp-bm-name"><option value="collaboration_fee">Collaboration Fee</option><option value="campaign_spend">Campaign Spend</option><option value="ad_spend">Ad Spend</option><option value="attributed_revenue">Attributed Revenue</option><option value="reach">Reach (Supplied)</option><option value="impressions">Impressions (Supplied)</option><option value="conversions">Conversions</option></select></div>
+                <div class="modal-field"><label for="cmp-bm-value">Value</label><input id="cmp-bm-value" type="number" min="0" step="any" placeholder="8000000" /></div>
+                <div class="modal-field"><label for="cmp-bm-currency">Currency</label><input id="cmp-bm-currency" type="text" value="IDR" /></div>
+                <div class="modal-field"><label for="cmp-bm-collab">Collaboration Deal ID (Optional)</label><input id="cmp-bm-collab" type="text" placeholder="Prevents multi-post double count" /></div>
+              </div>
+              <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+                <button id="cmp-add-bm-btn" class="btn btn-primary btn-sm" type="button">Save Metric</button>
+              </div>
+              <div id="cmp-metrics-list" class="ws-list-box" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reports & Agency Handoff Workspace (v3.4) -->
+    <section id="page-reports" class="workspace workspace-page hidden" aria-label="Client Reports Builder">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Client Reports &amp; Brand Templates</h2>
+            <p class="muted-text small">Build one unified report preview and export branded PDF, editable PowerPoint (.pptx), Excel (.xlsx), and CSV locally.</p>
+          </div>
+          <div class="ws-page-actions">
+            <button id="rep-save-tpl-btn" class="btn btn-outline btn-sm" type="button">Save as Template</button>
+            <button id="rep-preview-btn" class="btn btn-ink btn-sm" type="button">Build Preview</button>
+            <button id="rep-export-btn" class="btn btn-primary btn-sm" type="button" disabled>Save &amp; Export</button>
+          </div>
+        </div>
+        <div id="rep-feedback" class="banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div class="aud-controls-grid">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Report Configuration</h3></div>
+            <div class="ws-card-body">
+              <div class="giveaway-grid">
+                <div class="modal-field">
+                  <label for="rep-type-select">Report Type</label>
+                  <select id="rep-type-select">
+                    <option value="campaign_recap">Campaign Recap</option>
+                    <option value="creator_performance">Creator Performance</option>
+                    <option value="competitor_analysis">Competitor Analysis</option>
+                    <option value="audience_insights">Audience Insights</option>
+                    <option value="content_opportunities">Content Opportunities</option>
+                    <option value="monitoring_recap">Monitoring Recap</option>
+                  </select>
+                </div>
+                <div class="modal-field"><label for="rep-snap-select">Data Scope (Snapshots)</label><select id="rep-snap-select"></select></div>
+                <div class="modal-field"><label for="rep-template-select">Saved Template</label><select id="rep-template-select"></select></div>
+                <div class="modal-field"><label for="rep-title-input">Report Title</label><input id="rep-title-input" type="text" placeholder="e.g. Q4 Skincare Launch Recap" /></div>
+                <div class="modal-field"><label for="rep-subtitle-input">Subtitle (Optional)</label><input id="rep-subtitle-input" type="text" placeholder="Oct 1 – Oct 31, 2026" /></div>
+              </div>
+              <div class="modal-field" style="margin-top:8px"><label for="rep-exec-summary">Editable Executive Summary (one bullet per line)</label><textarea id="rep-exec-summary" rows="3"></textarea></div>
+              <div class="modal-field" style="margin-top:8px"><label for="rep-notes-input">Stakeholder Notes / Recommendations</label><textarea id="rep-notes-input" rows="2"></textarea></div>
+              <div class="controls-strip" style="margin-top:10px;padding:8px 0">
+                <label class="chip-check"><input type="checkbox" name="rep-format" value="pdf" checked /><span class="check-box"></span><span>PDF</span></label>
+                <label class="chip-check"><input type="checkbox" name="rep-format" value="pptx" checked /><span class="check-box"></span><span>Editable PPTX</span></label>
+                <label class="chip-check"><input type="checkbox" name="rep-format" value="xlsx" checked /><span class="check-box"></span><span>Excel (.xlsx)</span></label>
+                <label class="chip-check"><input type="checkbox" name="rep-format" value="csv" /><span class="check-box"></span><span>CSV</span></label>
+                <label class="toggle-check"><input id="rep-anon-toggle" type="checkbox" checked /><span class="check-box"></span><span>Anonymize handles</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Client Brand Profile</h3></div>
+            <div class="ws-card-body">
+              <input type="hidden" id="rep-bp-id" />
+              <div class="giveaway-grid">
+                <div class="modal-field"><label for="rep-bp-name">Brand Name</label><input id="rep-bp-name" type="text" /></div>
+                <div class="modal-field"><label for="rep-bp-footer">Report Footer</label><input id="rep-bp-footer" type="text" placeholder="Confidential — Client" /></div>
+                <div class="modal-field"><label for="rep-bp-primary">Primary Hex</label><input id="rep-bp-primary" type="text" value="#111111" /></div>
+                <div class="modal-field"><label for="rep-bp-secondary">Accent / Bar Hex</label><input id="rep-bp-secondary" type="text" value="#F5B700" /></div>
+              </div>
+              <div class="modal-field" style="margin-top:8px">
+                <label for="rep-bp-logo">Logo File (PNG/JPEG, max 5MB)</label>
+                <div class="folder-row">
+                  <input id="rep-bp-logo" type="text" placeholder="Optional client logo…" />
+                  <button id="rep-choose-logo-btn" class="btn btn-outline btn-sm" type="button">Browse&hellip;</button>
+                </div>
+              </div>
+              <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+                <button id="rep-save-bp-btn" class="btn btn-outline btn-sm" type="button">Save Brand Profile</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Unified Report Preview</h3></div>
+          <div id="rep-scope-banner" class="scope-banner hidden" role="status"></div>
+          <div id="rep-preview-body" class="ws-card-body">
+            <p class="muted-text small">Click <strong>Build Preview</strong> to compile metrics, tables, and evidence quotes from the active workspace.</p>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Saved Report Instances (Frozen Snapshots)</h3></div>
+          <div id="rep-saved-list" class="ws-card-body ws-list-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Social Listening & Scheduled Monitoring Workspace (v3.5) -->
+    <section id="page-listening" class="workspace workspace-page hidden" aria-label="Social Listening and Monitoring">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Social Listening &amp; Scheduled Monitoring</h2>
+            <p class="muted-text small">Monitor posts for new comments, keyword watchlists, and risk spikes with optional local background scheduling. Background refreshes run only while this computer is awake, signed in, and online.</p>
+          </div>
+          <div class="ws-page-actions">
+            <button id="lis-sched-enable-btn" class="btn btn-ink btn-sm" type="button">Enable Background Runner</button>
+            <button id="lis-sched-disable-btn" class="btn btn-outline btn-sm" type="button">Disable / Unregister</button>
+          </div>
+        </div>
+        <div id="lis-sched-status" class="imp-preview-box"></div>
+        <div id="lis-feedback" class="banner hidden" role="status" style="margin-top:8px"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Add Watch Rule</h3></div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="lis-w-name">Watch Name</label><input id="lis-w-name" type="text" placeholder="e.g. Hero Reel Launch Monitor" /></div>
+              <div class="modal-field"><label for="lis-w-targets">Post URL(s) or Shortcode(s)</label><input id="lis-w-targets" type="text" placeholder="https://www.instagram.com/reel/ABC123/" /></div>
+              <div class="modal-field"><label for="lis-w-interval">Interval (minutes)</label><input id="lis-w-interval" type="number" min="15" value="60" /></div>
+              <div class="modal-field"><label for="lis-w-limit">Comment Limit per Check</label><input id="lis-w-limit" type="number" min="0" value="100" /></div>
+              <div class="modal-field"><label for="lis-w-keywords">Watched Keywords (comma-separated)</label><input id="lis-w-keywords" type="text" placeholder="restock, shipping, size" /></div>
+              <div class="modal-field"><label for="lis-w-risks">Extra Risk Terms (comma-separated)</label><input id="lis-w-risks" type="text" placeholder="allergy, rash, expired" /></div>
+              <div class="modal-field"><label for="lis-w-min-new">Alert Min New Count</label><input id="lis-w-min-new" type="number" min="1" value="1" /></div>
+              <div class="modal-field" style="justify-content:flex-end">
+                <label class="toggle-check"><input id="lis-w-replies" type="checkbox" /><span class="check-box"></span><span>Include replies</span></label>
+              </div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
+              <button id="lis-add-watch-btn" class="btn btn-primary btn-sm" type="button">Save &amp; Enable Watch</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Saved Watch Rules</h3></div>
+          <div id="lis-watches-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Observed Alerts &amp; Evidence</h3></div>
+          <div id="lis-alerts-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Monitoring Run History</h3></div>
+          <div id="lis-runs-list" class="ws-card-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings & Client Privacy Workspace (v3.2+) -->
+    <section id="page-settings" class="workspace workspace-page hidden" aria-label="Workspace Settings and AI Privacy">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Workspace Settings &amp; AI Privacy</h2>
+            <p class="muted-text small">Manage isolated client workspaces, per-client AI provider policy, local-only mode, and prompt anonymization.</p>
+          </div>
+        </div>
+        <div id="set-feedback" class="banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Client Workspaces</h3>
+            <span class="muted-text small">Datasets, policies, drafts, and notes stay isolated per workspace</span>
+          </div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field">
+                <label for="set-ws-name">New Workspace Name</label>
+                <input id="set-ws-name" type="text" placeholder="e.g. Acme Skincare Client" />
+              </div>
+              <div class="modal-field">
+                <label for="set-ws-brand">Brand @Handle (Optional)</label>
+                <input id="set-ws-brand" type="text" placeholder="e.g. @acmeskincare" />
+              </div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
+              <button id="set-ws-create-btn" class="btn btn-primary btn-sm" type="button">Create &amp; Switch Workspace</button>
+              <button id="set-ws-backup-btn" class="btn btn-outline btn-sm" type="button">Export Workspace Backup (JSON)</button>
+            </div>
+            <div id="set-ws-list" class="ws-list-box" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Active Workspace AI &amp; Privacy Policy</h3>
+            <span id="set-pol-ws-badge" class="badge-chip">Default Workspace</span>
+          </div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <label class="toggle-check">
+                <input id="set-pol-inherit" type="checkbox" checked />
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>Inherit global desktop AI provider</span>
+              </label>
+              <label class="toggle-check">
+                <input id="set-pol-local-only" type="checkbox" />
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>Local-only mode (Ollama localhost only; blocks cloud &amp; ACP)</span>
+              </label>
+              <label class="toggle-check">
+                <input id="set-pol-anon" type="checkbox" checked />
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>Anonymize handles, mentions &amp; quotes before AI prompts (default)</span>
+              </label>
+              <label class="toggle-check">
+                <input id="set-pol-bg-ai" type="checkbox" />
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>Allow AI runs during background monitoring</span>
+              </label>
+            </div>
+            <div id="set-pol-override-wrap" class="giveaway-grid" style="margin-top:12px">
+              <div class="modal-field">
+                <label for="set-pol-provider">Override Provider</label>
+                <select id="set-pol-provider">
+                  <option value="ollama">Ollama (Local)</option>
+                  <option value="acp">Installed ACP Agent</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI / Compatible</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                </select>
+              </div>
+              <div class="modal-field">
+                <label for="set-pol-model">Override Model</label>
+                <input id="set-pol-model" type="text" placeholder="e.g. qwen2.5:7b" />
+              </div>
+            </div>
+            <div id="set-pol-effective" class="muted-text small" style="margin-top:10px"></div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
+              <button id="set-pol-save-btn" class="btn btn-primary btn-sm" type="button">Save Workspace Policy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Indonesian &amp; Custom Brand Terminology</h3>
+            <span class="muted-text small">Product nicknames, abbreviations, competitor aliases, and custom slang used across Inbox &amp; Intelligence</span>
+          </div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="set-term-key">Term / Nickname / Alias</label><input id="set-term-key" type="text" placeholder="e.g. glowdrop or brandx" /></div>
+              <div class="modal-field"><label for="set-term-meaning">Canonical Meaning</label><input id="set-term-meaning" type="text" placeholder="e.g. Glow Drop Serum 30ml" /></div>
+              <div class="modal-field"><label for="set-term-kind">Kind</label><select id="set-term-kind"><option value="product_nickname">Product Nickname</option><option value="abbreviation">Abbreviation</option><option value="competitor_alias">Competitor Alias</option><option value="slang">Custom Slang</option></select></div>
+              <div class="modal-field"><label for="set-term-sent">Sentiment Hint</label><select id="set-term-sent"><option value="neutral">Neutral</option><option value="positive">Positive</option><option value="negative">Negative</option></select></div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="set-term-add-btn" class="btn btn-primary btn-sm" type="button">Save Terminology</button>
+            </div>
+            <div id="set-term-list" class="ws-list-box" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v4.0 Unified Marketing Command Dashboard -->
+    <section id="page-dashboard" class="workspace workspace-page hidden" aria-label="Unified Marketing Dashboard">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 id="dash-greeting" class="ws-page-title">Good morning, Marketing Team!</h2>
+            <p id="dash-headline" class="muted-text small">Local-first Social Media Marketing Intelligence Suite &middot; Morning priorities, Daily Brief, Trend Radar &amp; Indonesian Campaign Calendar.</p>
+          </div>
+          <div class="ws-page-actions">
+            <button id="dash-sync-inbox-btn" class="btn btn-outline btn-sm" type="button">Sync Inbox</button>
+            <button id="dash-gen-brief-btn" class="btn btn-ink btn-sm" type="button">Generate Daily Brief</button>
+            <button id="dash-copy-brief-btn" class="btn btn-outline btn-sm" type="button">Copy Brief (MD)</button>
+            <button id="dash-refresh-btn" class="btn btn-primary btn-sm" type="button">Refresh</button>
+          </div>
+        </div>
+        <div id="dash-feedback" class="banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <h3>Today's Priorities</h3>
+            <button id="dash-open-inbox-btn" class="btn btn-outline btn-xs" type="button">Open Community Inbox &rarr;</button>
+          </div>
+          <div id="dash-priorities" class="ws-card-body"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Cross-Platform Coverage &amp; Marketing Pipeline</h3></div>
+          <div id="dash-platforms" class="ws-card-body"></div>
+        </div>
+
+        <div class="aud-controls-grid">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Daily Brief Recommended Actions</h3></div>
+            <div id="dash-actions-list" class="ws-card-body ws-list-box"></div>
+          </div>
+          <div class="ws-card">
+            <div class="ws-card-head">
+              <h3>Trend Radar Movers</h3>
+              <button id="dash-open-intel-btn" class="btn btn-outline btn-xs" type="button">Full Intelligence &rarr;</button>
+            </div>
+            <div id="dash-trends-list" class="ws-card-body ws-list-box"></div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Purchase Barriers &amp; Customer Journey Snapshot</h3></div>
+          <div id="dash-intelligence-snap" class="ws-card-body"></div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Upcoming Indonesian Campaign Calendar (Ramadan, Lebaran, Harbolnas, Double-Date, Payday)</h3></div>
+          <div id="dash-id-calendar" class="ws-card-body ws-list-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v3.6 Community Management Center (Inbox + AI Reply Assistant) -->
+    <section id="page-inbox" class="workspace workspace-page hidden" aria-label="Community Management Center">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Community Management Center</h2>
+            <p class="muted-text small">Unifies complaints, potential customers, unanswered questions, testimonials, and reputation risks with SLA tracking &amp; human-approved AI replies.</p>
+          </div>
+          <div class="ws-page-actions">
+            <select id="inb-status-filter" aria-label="Status filter">
+              <option value="open" selected>Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="snoozed">Snoozed</option>
+              <option value="resolved">Resolved</option>
+              <option value="all">All Statuses</option>
+            </select>
+            <select id="inb-cat-filter" aria-label="Category filter">
+              <option value="all" selected>All Categories</option>
+              <option value="reputation_risk">Reputation Risks</option>
+              <option value="complaint">Complaints</option>
+              <option value="buying_intent">Potential Customers</option>
+              <option value="question">Product Questions</option>
+              <option value="testimonial">Testimonial Opps</option>
+            </select>
+            <select id="inb-snap-select" aria-label="Inbox sync snapshot scope"></select>
+            <button id="inb-sync-btn" class="btn btn-primary btn-sm" type="button">Sync from Snapshots</button>
+          </div>
+        </div>
+        <div id="inb-feedback" class="banner hidden" role="status"></div>
+        <div id="inb-scope-banner" class="scope-banner hidden" role="status"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Morning Priorities &amp; SLA Health</h3></div>
+          <div id="inb-morning-board" class="ws-card-body"></div>
+        </div>
+
+        <div class="inb-split">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Priority Queue</h3></div>
+            <div id="inb-queue-list" class="ws-card-body inb-queue-scroll"></div>
+          </div>
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Conversation &amp; Reply Assistant</h3></div>
+            <div id="inb-detail-pane" class="ws-card-body"></div>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head"><h3>Saved Response Templates</h3></div>
+          <div class="ws-card-body">
+            <div class="giveaway-grid">
+              <div class="modal-field"><label for="inb-tpl-title">Template Title</label><input id="inb-tpl-title" type="text" placeholder="e.g. Free Ongkir Promo Reply" /></div>
+              <div class="modal-field"><label for="inb-tpl-cat">Category</label><select id="inb-tpl-cat"><option value="buying_intent">Buying Intent</option><option value="complaint">Complaint</option><option value="question">Question</option><option value="testimonial">Testimonial</option><option value="general">General</option></select></div>
+              <div class="modal-field"><label for="inb-tpl-lang">Language</label><select id="inb-tpl-lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></div>
+              <div class="modal-field"><label for="inb-tpl-shortcut">Shortcut</label><input id="inb-tpl-shortcut" type="text" placeholder="/promo" /></div>
+            </div>
+            <div class="modal-field" style="margin-top:8px"><label for="inb-tpl-body">Reply Body (supports {username})</label><textarea id="inb-tpl-body" rows="2"></textarea></div>
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+              <button id="inb-add-tpl-btn" class="btn btn-outline btn-sm" type="button">Save Template</button>
+            </div>
+            <div id="inb-templates-list" class="ws-list-box" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v3.7 Marketing Intelligence, Trend Radar, Personas & Indonesian Market Intelligence -->
+    <section id="page-intelligence" class="workspace workspace-page hidden" aria-label="Marketing Intelligence and Trend Radar">
+      <div class="stage-band">
+        <div class="ws-page-head">
+          <div>
+            <h2 class="ws-page-title">Marketing Intelligence &amp; Trend Radar</h2>
+            <p id="int-coverage-note" class="muted-text small">Translate comments into business decisions — every insight includes supporting comments, sample size, and confidence indicators.</p>
+            <div id="int-scope-banner" class="scope-banner hidden" role="status"></div>
+          </div>
+          <div class="ws-page-actions">
+            <select id="int-snap-select" aria-label="Intelligence dataset scope"></select>
+            <input id="int-recall-messages" type="text" placeholder="Campaign recall keywords (comma-sep)…" style="width:240px;padding:6px 8px;font-size:12px" />
+            <button id="int-run-btn" class="btn btn-primary btn-sm" type="button">Analyze</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn int-subtab active" data-int-tab="marketing" role="tab" aria-selected="true">7 Decision Tools</button>
+          <button type="button" class="tab-btn int-subtab" data-int-tab="trends" role="tab" aria-selected="false">Trend Radar</button>
+          <button type="button" class="tab-btn int-subtab" data-int-tab="personas" role="tab" aria-selected="false">Audience Personas</button>
+          <button type="button" class="tab-btn int-subtab" data-int-tab="indonesian" role="tab" aria-selected="false">Indonesian Market (ID)</button>
+        </div>
+        <div id="int-feedback" class="banner hidden" role="status" style="margin-top:8px"></div>
+      </div>
+
+      <div class="ws-results-stack">
+        <div id="int-panel-marketing" class="ws-results-stack">
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>1. Purchase Barrier Analyzer</h3></div><div id="int-barriers-box" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>2. Unmet Demand Finder</h3></div><div id="int-demand-box" class="ws-card-body ws-list-box"></div></div>
+          </div>
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>3. Competitor Switching Signals</h3></div><div id="int-switching-box" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>4. Pricing Perception</h3></div><div id="int-pricing-box" class="ws-card-body ws-list-box"></div></div>
+          </div>
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>5. Brand Association Map</h3></div><div id="int-assoc-box" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>6. Customer Journey Analysis</h3></div><div id="int-journey-box" class="ws-card-body ws-list-box"></div></div>
+          </div>
+          <div class="ws-card"><div class="ws-card-head"><h3>7. Campaign Message Recall</h3></div><div id="int-recall-box" class="ws-card-body ws-list-box"></div></div>
+        </div>
+
+        <div id="int-panel-trends" class="ws-results-stack hidden">
+          <div class="ws-card">
+            <div class="ws-card-head"><h3>Emerging Topics &amp; Momentum</h3><span id="int-trends-note" class="muted-text small"></span></div>
+            <div id="int-trends-topics" class="ws-card-body ws-list-box"></div>
+          </div>
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>Rising Bahasa Indonesia Slang</h3></div><div id="int-trends-slang" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>Recurring Product Requests</h3></div><div id="int-trends-requests" class="ws-card-body ws-list-box"></div></div>
+          </div>
+        </div>
+
+        <div id="int-panel-personas" class="ws-card hidden">
+          <div class="ws-card-head"><h3>Audience Persona Builder</h3><span class="muted-text small">Clustered by motivations, objections, marketplace channels, and buying intent</span></div>
+          <div id="int-personas-list" class="ws-card-body ws-list-box"></div>
+        </div>
+
+        <div id="int-panel-indonesian" class="ws-results-stack hidden">
+          <div class="ws-card"><div class="ws-card-head"><h3>Marketplace Intent, Slang &amp; Sarcasm Intelligence</h3></div><div id="int-id-marketplace" class="ws-card-body"></div></div>
+          <div class="ws-card"><div class="ws-card-head"><h3>Local Indonesian Campaign Calendar</h3></div><div id="int-id-calendar" class="ws-card-body ws-list-box"></div></div>
+          <div class="ws-card"><div class="ws-card-head"><h3>Built-in Bahasa Indonesia &amp; Regional Slang Dictionary</h3></div><div id="int-id-slang-dict" class="ws-card-body"></div></div>
+        </div>
+      </div>
+    </section>
+      </div> <!-- /.workspace-pages -->
+    </div> <!-- /.app-body -->
+  </div>
+
+  <!-- Import Comments & Business Metrics Modal (v3.1) -->
+  <div id="import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="import-modal-title">Import Data</h2>
+          <p class="modal-subtitle">Validate and save historical comment exports or campaign business metrics locally</p>
+        </div>
+        <button id="close-import-modal-btn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn imp-tab-btn active" data-imp-tab="comments" role="tab" aria-selected="true">Comments File (.xlsx / .csv / .json / .jsonl)</button>
+          <button type="button" class="tab-btn imp-tab-btn" data-imp-tab="metrics" role="tab" aria-selected="false">Business Metrics (.xlsx / .csv)</button>
+        </div>
+
+        <div id="imp-tab-comments" class="tab-panel">
+          <div class="modal-field">
+            <label for="imp-comments-path">Source File</label>
+            <div class="folder-row">
+              <input id="imp-comments-path" type="text" placeholder="Choose an Excel, CSV, JSON, or JSONL file…" />
+              <button id="imp-choose-comments-btn" class="btn btn-outline btn-sm" type="button">Browse&hellip;</button>
+            </div>
+          </div>
+          <div class="giveaway-grid" style="margin-top:10px">
+            <div class="modal-field">
+              <label for="imp-label-input">Dataset / Snapshot Label</label>
+              <input id="imp-label-input" type="text" placeholder="e.g. Oct Reel Creator A" />
+            </div>
+            <div class="modal-field">
+              <label for="imp-platform-select">Source Platform (Cross-Platform Import)</label>
+              <select id="imp-platform-select">
+                <option value="auto" selected>Auto-Detect (Instagram / TikTok / YouTube / Shopee / Tokopedia)</option>
+                <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
+                <option value="youtube">YouTube</option>
+                <option value="shopee">Shopee Reviews</option>
+                <option value="tokopedia">Tokopedia Reviews</option>
+                <option value="whatsapp">WhatsApp / Chat Export</option>
+                <option value="generic">Generic Social CSV/XLSX</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label for="imp-creator-input">Creator / Author Label (Optional)</label>
+              <input id="imp-creator-input" type="text" placeholder="e.g. @creator_a" />
+            </div>
+            <div class="modal-field">
+              <label for="imp-shortcode-input">Default Shortcode (Optional)</label>
+              <input id="imp-shortcode-input" type="text" placeholder="e.g. CBHH2KjI6BW" />
+            </div>
+            <div class="modal-field">
+              <label for="imp-product-input">Product / Campaign Tag (Optional)</label>
+              <input id="imp-product-input" type="text" placeholder="e.g. Serum Launch" />
+            </div>
+          </div>
+          <div id="imp-comments-preview" class="imp-preview-box hidden"></div>
+          <div class="modal-actions">
+            <button id="imp-preview-comments-btn" class="btn btn-outline btn-sm" type="button">Validate &amp; Preview</button>
+            <button id="imp-commit-comments-btn" class="btn btn-primary btn-sm" type="button" disabled>Import &amp; Open</button>
+          </div>
+        </div>
+
+        <div id="imp-tab-metrics" class="tab-panel hidden">
+          <div class="modal-field">
+            <label for="imp-metrics-path">Business Metrics Spreadsheet</label>
+            <div class="folder-row">
+              <input id="imp-metrics-path" type="text" placeholder="Choose a CSV or XLSX file with creator fees, spend, reach, or sales…" />
+              <button id="imp-choose-metrics-btn" class="btn btn-outline btn-sm" type="button">Browse&hellip;</button>
+            </div>
+          </div>
+          <div class="giveaway-grid" style="margin-top:10px">
+            <div class="modal-field">
+              <label for="imp-currency-input">Default Currency (Optional)</label>
+              <input id="imp-currency-input" type="text" placeholder="IDR, USD, EUR…" />
+            </div>
+            <div class="modal-field" style="justify-content:flex-end">
+              <label class="toggle-check">
+                <input id="imp-replace-toggle" type="checkbox" checked />
+                <span class="check-box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span>Replace prior rows from same file (prevent duplicate invoices)</span>
+              </label>
+            </div>
+          </div>
+          <div id="imp-metrics-preview" class="imp-preview-box hidden"></div>
+          <div class="modal-actions">
+            <button id="imp-preview-metrics-btn" class="btn btn-outline btn-sm" type="button">Validate &amp; Preview</button>
+            <button id="imp-commit-metrics-btn" class="btn btn-primary btn-sm" type="button" disabled>Save Business Metrics</button>
+          </div>
+        </div>
+
+        <div id="imp-modal-feedback" class="banner hidden" role="status" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentication Modal -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="auth-modal-title">Instagram Session</h2>
+          <p class="modal-subtitle">Stored locally on your machine with private file permissions</p>
+        </div>
+        <button id="close-auth-btn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="current-session-box" class="session-box hidden">
+          <div class="session-meta">
+            <strong id="session-summary">Signed in</strong>
+            <div id="session-path" class="muted-text small"></div>
+          </div>
+          <div class="session-box-actions">
+            <button id="verify-session-btn" class="btn btn-outline btn-sm" type="button">Verify</button>
+            <button id="logout-btn" class="btn btn-danger btn-sm" type="button">Log Out</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="import" role="tab" aria-selected="true">
+            Import Browser <span class="tab-badge">Fastest</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="browser" role="tab" aria-selected="false">
+            Browser Login <span class="tab-badge">Persistent</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="manual" role="tab" aria-selected="false">
+            Manual Cookie <span class="tab-badge tab-badge-muted">Advanced</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Import from Existing Browser -->
+        <div id="tab-import" class="tab-panel">
+          <p class="safety-note">
+            Imports your existing Instagram session from a browser where you are already signed in
+            (Chrome, Brave, Edge, Firefox, Safari, or Opera) &mdash; <strong>no re-login required</strong>.
+          </p>
+
+          <div class="modal-field">
+            <label for="import-browser-select">Source Browser</label>
+            <select id="import-browser-select">
+              <option value="auto" selected>Auto-detect (Recommended)</option>
+              <option value="chrome">Google Chrome</option>
+              <option value="brave">Brave</option>
+              <option value="edge">Microsoft Edge</option>
+              <option value="firefox">Firefox</option>
+              <option value="safari">Safari</option>
+              <option value="opera">Opera</option>
+            </select>
+          </div>
+
+          <p class="muted-text small">
+            macOS may ask for Keychain access to read browser cookies. On Windows, Chrome/Edge 127+ blocks external cookie reads &mdash; use <strong>Browser Login</strong> or Firefox instead.
+          </p>
+
+          <div class="modal-actions">
+            <button id="import-browser-btn" class="btn btn-primary" type="button">Import from Browser</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Persistent Browser Login -->
+        <div id="tab-browser" class="tab-panel hidden">
+          <p class="safety-note">
+            Opens <strong>instagram.com</strong> in a dedicated <strong>persistent profile</strong> of your installed browser.
+            Sign in once &mdash; future runs reuse your login automatically.
+            Your password is <strong>never entered into or stored</strong> by this app.
+          </p>
+          <div id="browser-detected" class="muted-text small info-line"></div>
+          <div id="browser-profile-status" class="muted-text small info-line"></div>
+          <div class="modal-actions">
+            <button id="browser-login-btn" class="btn btn-primary" type="button">Open Instagram Login</button>
+            <button id="reset-profile-btn" class="btn btn-outline hidden" type="button">Reset Browser Profile</button>
+            <button id="cancel-login-btn" class="btn btn-outline hidden" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Manual Session Cookie (Advanced) -->
+        <div id="tab-manual" class="tab-panel hidden">
+          <div class="modal-field">
+            <label for="manual-session-id">Session ID (<code>IG_SESSION_ID</code>) <span class="req">*</span></label>
+            <div class="input-row">
+              <input id="manual-session-id" type="password" placeholder="Paste your Instagram sessionid cookie" autocomplete="off" />
+              <button id="toggle-session-vis" class="btn btn-outline btn-sm" type="button">Show</button>
+            </div>
+          </div>
+
+          <div class="modal-field">
+            <label for="manual-csrf">CSRF Token (<code>IG_CSRF_TOKEN</code>, optional)</label>
+            <input id="manual-csrf" type="text" placeholder="Leave blank to auto-fetch from instagram.com" autocomplete="off" />
+          </div>
+
+          <details class="help-details">
+            <summary>How to find your Session ID</summary>
+            <ol>
+              <li>Log in to <strong>instagram.com</strong> in your browser.</li>
+              <li>Open Developer Tools (<code>F12</code> or <code>Cmd+Option+I</code>).</li>
+              <li>Go to <strong>Application &rarr; Cookies &rarr; https://www.instagram.com</strong>.</li>
+              <li>Copy the value of <code>sessionid</code> and paste it above.</li>
+            </ol>
+          </details>
+
+          <div class="modal-actions">
+            <button id="save-manual-btn" class="btn btn-primary" type="button">Verify &amp; Save</button>
+          </div>
+        </div>
+
+        <div id="auth-feedback" class="banner hidden" role="status"></div>
+
+        <div id="permission-actions" class="permission-actions hidden">
+          <button id="open-fda-btn" class="btn btn-primary btn-sm" type="button">Open Full Disk Access Settings</button>
+          <button id="switch-browser-login-btn" class="btn btn-outline btn-sm" type="button">Use Browser Login Instead</button>
+        </div>
+
+        <div id="reset-state-bar" class="reset-bar hidden">
+          <span class="muted-text small">Session refused by Instagram or switching accounts?</span>
+          <button id="reset-login-btn" class="btn btn-danger btn-sm" type="button">Reset Login State</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Giveaway / Contest Winner Picker Modal -->
+  <div id="giveaway-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="giveaway-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="giveaway-modal-title">Giveaway Winner Picker</h2>
+          <p class="modal-subtitle">Fair local random draw using browser cryptographic randomness</p>
+        </div>
+        <button id="close-giveaway-btn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="giveaway-grid">
+          <div class="modal-field">
+            <label for="gw-winners">Winners</label>
+            <input id="gw-winners" type="number" min="1" max="50" value="1" />
+          </div>
+          <div class="modal-field">
+            <label for="gw-backups">Backup Winners</label>
+            <input id="gw-backups" type="number" min="0" max="20" value="2" />
+          </div>
+          <div class="modal-field">
+            <label for="gw-min-mentions">Min @Mentions</label>
+            <select id="gw-min-mentions">
+              <option value="0" selected>Any (0+)</option>
+              <option value="1">1+ friend tagged</option>
+              <option value="2">2+ friends tagged</option>
+              <option value="3">3+ friends tagged</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <label for="gw-keyword">Must Contain Keyword / #Tag</label>
+            <input id="gw-keyword" type="text" placeholder="Optional (e.g. #giveaway)" autocomplete="off" />
+          </div>
+          <div class="modal-field">
+            <label for="gw-cutoff">Entry Deadline Cutoff (Optional)</label>
+            <input id="gw-cutoff" type="datetime-local" />
+          </div>
+          <div class="modal-field">
+            <label for="gw-blocklist">Exclude Handles (Staff / Past Winners)</label>
+            <input id="gw-blocklist" type="text" placeholder="e.g. staff_acc, prev_winner" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="giveaway-checks">
+          <label class="toggle-check">
+            <input id="gw-unique" type="checkbox" checked />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>One entry per @username</span>
+          </label>
+          <label class="toggle-check">
+            <input id="gw-exclude-replies" type="checkbox" checked />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Exclude replies</span>
+          </label>
+          <label class="toggle-check">
+            <input id="gw-exclude-brand" type="checkbox" checked />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Exclude brand @handle</span>
+          </label>
+          <label class="toggle-check">
+            <input id="gw-unique-text" type="checkbox" />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Exclude duplicate texts</span>
+          </label>
+        </div>
+
+        <div class="giveaway-bar">
+          <span id="gw-eligible-count" class="scope-count">0 eligible entries</span>
+          <div class="giveaway-bar-actions">
+            <button id="gw-draw-btn" class="btn btn-primary btn-sm" type="button">Draw Winners</button>
+            <button id="gw-copy-btn" class="btn btn-outline btn-sm hidden" type="button">Copy Receipt</button>
+            <button id="gw-save-receipt-btn" class="btn btn-outline btn-sm hidden" type="button">Save Receipt (.txt)</button>
+          </div>
+        </div>
+
+        <div id="gw-scope-preview" class="muted-text small" role="status" style="margin-top:8px"></div>
+        <div id="gw-results" class="giveaway-results hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- About App Modal -->
+  <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal about-modal" tabindex="-1">
+      <div class="modal-header">
+        <div class="about-header-brand">
+          <div class="brand-mark" aria-hidden="true">DC</div>
+          <div>
+            <h2 id="about-modal-title">About Discoursa</h2>
+            <p class="modal-subtitle">Local-first social media marketing intelligence &amp; audience analytics</p>
+          </div>
+        </div>
+        <button id="close-about-btn" class="icon-btn" type="button" aria-label="Close About dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body about-body">
+        <dl class="about-spec-strip">
+          <div class="about-spec-cell">
+            <dt class="about-spec-label">Installed Version</dt>
+            <dd class="about-spec-value-row">
+              <span id="about-version-text" class="about-spec-value">v1.0.0</span>
+              <code id="about-commit-badge" class="about-commit-badge hidden"></code>
+            </dd>
+          </div>
+          <div class="about-spec-cell">
+            <dt class="about-spec-label">Cost &amp; License</dt>
+            <dd class="about-spec-value-row">
+              <span class="status-dot about-free-dot" aria-hidden="true"></span>
+              <span id="about-license-text" class="about-spec-value">Free &middot; MIT License</span>
+            </dd>
+          </div>
+        </dl>
+
+        <p class="about-statement">
+          <strong>Discoursa is 100% free and open-source.</strong>
+          There are no subscriptions, paywalls, or cloud accounts &mdash; everything runs locally on your machine, and your credentials and audience data never leave this device.
+        </p>
+
+        <div class="about-ledger">
+          <div class="about-ledger-row">
+            <div class="about-ledger-copy">
+              <strong class="about-ledger-title">GitHub Repository</strong>
+              <p class="about-ledger-desc">View the source code, report issues, or download updates.</p>
+              <a
+                id="about-repo-link"
+                class="about-url-link"
+                href="https://github.com/AgiMaulana/discoursa/"
+                data-external-url="https://github.com/AgiMaulana/discoursa/"
+              >https://github.com/<wbr>AgiMaulana/<wbr>discoursa/</a>
+            </div>
+            <div class="about-ledger-action">
+              <button
+                id="about-repo-btn"
+                class="btn btn-outline btn-sm about-action-btn"
+                type="button"
+                data-external-url="https://github.com/AgiMaulana/discoursa/"
+              >
+                <span>Open Repo</span>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="7" y1="17" x2="17" y2="7"/>
+                  <polyline points="7 7 17 7 17 17"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="about-ledger-row about-ledger-appreciate">
+            <div class="about-ledger-copy">
+              <strong class="about-ledger-title">Appreciate the Developer</strong>
+              <p class="about-ledger-desc">This app is free for everyone. If you want to appreciate the developer, visit this page:</p>
+              <a
+                id="about-appreciate-link"
+                class="about-url-link"
+                href="https://agimaulana.cv/appreciate/"
+                data-external-url="https://agimaulana.cv/appreciate/"
+              >https://agimaulana.cv/<wbr>appreciate/</a>
+            </div>
+            <div class="about-ledger-action">
+              <button
+                id="about-appreciate-btn"
+                class="btn btn-primary about-action-btn"
+                type="button"
+                data-external-url="https://agimaulana.cv/appreciate/"
+              >
+                <span>Appreciate</span>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="7" y1="17" x2="17" y2="7"/>
+                  <polyline points="7 7 17 7 17 17"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Ready Quote Card Modal -->
+  <div id="quote-card-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quote-card-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="quote-card-title">Slide-Ready Quote Card</h2>
+          <p class="modal-subtitle">Export high-resolution audience testimonials for decks and social recaps</p>
+        </div>
+        <button id="close-quote-card-btn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="qc-controls">
+          <div class="modal-field">
+            <label for="qc-theme">Card Style</label>
+            <select id="qc-theme">
+              <option value="light" selected>Studio Light</option>
+              <option value="dark">Carbon Dark</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <label for="qc-aspect">Format</label>
+            <select id="qc-aspect">
+              <option value="slide" selected>16:9 Presentation Slide (1200&times;675)</option>
+              <option value="square">1:1 Social Square (1080&times;1080)</option>
+            </select>
+          </div>
+        </div>
+        <div class="qc-checks">
+          <label class="toggle-check">
+            <input id="qc-anonymize" type="checkbox" />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Anonymize @handle</span>
+          </label>
+          <label class="toggle-check">
+            <input id="qc-show-meta" type="checkbox" checked />
+            <span class="check-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Show likes &amp; date</span>
+          </label>
+        </div>
+        <div class="qc-preview-wrap">
+          <canvas id="quote-card-canvas" class="qc-canvas"></canvas>
+        </div>
+        <div class="modal-actions">
+          <button id="qc-copy-btn" class="btn btn-outline btn-sm" type="button">Copy PNG</button>
+          <button id="qc-save-btn" class="btn btn-primary btn-sm" type="button">Save PNG to Folder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Scrape History Slide-Over Drawer -->
+  <div id="history-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="history-drawer-title">
+    <div class="side-drawer">
+      <div class="modal-header">
+        <div>
+          <h2 id="history-drawer-title">Local Scrape History</h2>
+          <p class="modal-subtitle">Reopen saved posts or campaigns instantly without re-scraping</p>
+        </div>
+        <button id="close-history-btn" class="icon-btn" type="button" aria-label="Close history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="history-drawer-body">
+        <input id="history-search" type="search" class="history-search-input" placeholder="Search by campaign name or shortcode&hellip;" />
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-in AI Comment Insights Modal -->
+  <div id="ai-insights-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="ai-modal-title">AI Comment Insights</h2>
+          <p class="modal-subtitle">Attach your installed AI agent via ACP (no API key needed) or bring your own key</p>
+        </div>
+        <button id="close-ai-modal-btn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn ai-tab-btn active" data-ai-tab="run" role="tab" aria-selected="true">Run / Import</button>
+          <button type="button" class="tab-btn ai-tab-btn" data-ai-tab="settings" role="tab" aria-selected="false">Provider Settings</button>
+        </div>
+
+        <div id="ai-tab-run" class="tab-panel">
+          <div id="acp-quickstart-box" class="acp-box">
+            <div class="acp-box-head">
+              <div>
+                <strong class="acp-box-title">Use Installed AI Agent (No API Key Needed)</strong>
+                <div id="ai-run-provider-summary" class="muted-text small">Checking installed agents&hellip;</div>
+              </div>
+              <div class="acp-box-actions">
+                <button id="ai-auto-attach-btn" class="btn btn-ink btn-sm" type="button">Auto-Connect Installed Agent</button>
+                <button id="ai-rescan-acp-btn" class="btn btn-outline btn-xs" type="button" title="Rescan installed ACP agents">Rescan</button>
+              </div>
+            </div>
+            <div id="ai-acp-agents-list" class="acp-agents-list"></div>
+          </div>
+
+          <div class="giveaway-grid" style="margin-top:12px">
+            <div class="modal-field">
+              <label for="ai-max-sub-select">Comments Budget (Stratified Sample)</label>
+              <select id="ai-max-sub-select">
+                <option value="150">Fast (up to 150 substantive)</option>
+                <option value="300" selected>Balanced (up to 300 substantive)</option>
+                <option value="600">Deep (up to 600 substantive)</option>
+                <option value="0">All Substantive Comments</option>
+              </select>
+            </div>
+            <div class="modal-field" style="justify-content:flex-end">
+              <label class="toggle-check">
+                <input id="ai-anon-toggle" type="checkbox" checked />
+                <span class="check-box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span>Anonymize @handles before sending to LLM</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="ai-progress-wrap" class="progress-wrap hidden" role="status" aria-live="polite" style="margin-top:12px">
+            <div class="progress-track">
+              <div id="ai-progress-bar" class="progress-bar"></div>
+            </div>
+            <span id="ai-progress-label" class="progress-label">Preparing batches&hellip;</span>
+          </div>
+
+          <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
+            <button id="ai-import-json-btn" class="btn btn-outline btn-sm" type="button">Import summary_stats.json&hellip;</button>
+            <div style="display:flex;gap:8px">
+              <button id="ai-cancel-run-btn" class="btn btn-danger btn-sm hidden" type="button">Cancel</button>
+              <button id="ai-run-btn" class="btn btn-primary btn-sm" type="button">Run AI Insights</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ai-tab-settings" class="tab-panel hidden">
+          <div class="giveaway-grid">
+            <div class="modal-field">
+              <label for="ai-provider-select">AI Provider</label>
+              <select id="ai-provider-select">
+                <option value="acp">Installed AI Agent (ACP &mdash; No API Key)</option>
+                <option value="ollama">Ollama (100% Local / Free)</option>
+                <option value="gemini">Google Gemini (BYOK)</option>
+                <option value="openai">OpenAI / Compatible (BYOK)</option>
+                <option value="anthropic">Anthropic Claude (BYOK)</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label for="ai-model-input">Model / Agent Label</label>
+              <input id="ai-model-input" type="text" placeholder="e.g. qwen2.5:7b or gemini-2.5-flash" autocomplete="off" />
+            </div>
+          </div>
+          <div id="ai-acp-settings-wrap" class="giveaway-grid hidden" style="margin-top:10px">
+            <div class="modal-field">
+              <label for="ai-acp-agent-input">ACP Agent ID</label>
+              <input id="ai-acp-agent-input" type="text" placeholder="auto, agy, opencode, kiro, gemini, claude-acp" autocomplete="off" />
+            </div>
+            <div class="modal-field">
+              <label for="ai-acp-cmd-input">Custom ACP Command (Optional)</label>
+              <input id="ai-acp-cmd-input" type="text" placeholder="e.g. my-agent --acp" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <div id="ai-baseurl-wrap" class="modal-field" style="margin-top:10px">
+            <label for="ai-baseurl-input">Base URL</label>
+            <input id="ai-baseurl-input" type="text" autocomplete="off" spellcheck="false" />
+          </div>
+          <div id="ai-key-field-wrap" class="modal-field hidden" style="margin-top:10px">
+            <div class="field-head">
+              <label for="ai-apikey-input">API Key (Stored in OS Keychain)</label>
+              <span id="ai-key-status" class="url-hint">No API key saved yet</span>
+            </div>
+            <div class="folder-row">
+              <input id="ai-apikey-input" type="password" placeholder="Leave blank to keep saved key" autocomplete="off" />
+              <button id="ai-clear-key-btn" class="btn btn-danger btn-sm hidden" type="button">Clear Key</button>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="ai-test-conn-btn" class="btn btn-outline btn-sm" type="button">Test Connection</button>
+            <button id="ai-save-cfg-btn" class="btn btn-primary btn-sm" type="button">Save Settings</button>
+          </div>
+        </div>
+
+        <div id="ai-run-scope-summary" class="muted-text small" role="status" style="margin-top:8px"></div>
+        <div id="ai-modal-feedback" class="banner hidden" role="status" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

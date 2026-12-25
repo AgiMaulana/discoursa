@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, go-rewrite]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -v -race ./internal/... ./cmd/...
+      - run: go vet ./internal/... ./cmd/...
+      - run: go build -o /tmp/discoursa ./cmd/discoursa
+
+  test-gui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install Wails Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: go test -v -race -tags webkit2_41 ./gui/...

@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-gui-macos:
+    needs: release-cli
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+      - name: Build macOS Desktop App (Universal)
+        working-directory: gui
+        run: |
+          COMMIT_SHORT="${GITHUB_SHA:0:7}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          "$(go env GOPATH)/bin/wails" build -clean -s -platform darwin/universal \
+            -ldflags "-X main.version=${GITHUB_REF_NAME} -X main.commit=${COMMIT_SHORT} -X main.date=${BUILD_DATE}"
+          cd build/bin
+          codesign --force --deep --sign - "Discoursa.app"
+          zip -r "Discoursa-${GITHUB_REF_NAME}-macos-universal.zip" "Discoursa.app"
+      - name: Upload macOS GUI to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" "gui/build/bin/Discoursa-${GITHUB_REF_NAME}-macos-universal.zip" --clobber
+      - name: Upload macOS GUI artifact for tap job
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gui-macos
+          path: gui/build/bin/Discoursa-${{ github.ref_name }}-macos-universal.zip
+          if-no-files-found: error
+
+  release-gui-windows:
+    needs: release-cli
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+      - name: Build Windows Desktop App
+        working-directory: gui
+        shell: pwsh
+        run: |
+          $gopath = go env GOPATH
+          $commitShort = $env:GITHUB_SHA.Substring(0, 7)
+          $buildDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+          $ldflags = "-X main.version=$($env:GITHUB_REF_NAME) -X main.commit=$commitShort -X main.date=$buildDate"
+          & "$gopath\bin\wails.exe" build -clean -s -platform windows/amd64 -ldflags $ldflags
+          Compress-Archive -Path "build\bin\Discoursa.exe" -DestinationPath "build\bin\Discoursa-$($env:GITHUB_REF_NAME)-windows-amd64.zip" -Force
+      - name: Upload Windows GUI to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" "gui/build/bin/Discoursa-${{ github.ref_name }}-windows-amd64.zip" --clobber
+
+  tap:
+    name: Update Homebrew tap
+    needs: [release-cli, release-gui-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download macOS GUI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-gui-macos
+          path: dist
+
+      - name: Download CLI checksums from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${GITHUB_REF_NAME}" -p checksums.txt -D dist --clobber
+
+      - name: Render Formula and Cask
+        run: |
+          scripts/homebrew/render.sh \
+            "${GITHUB_REF_NAME}" \
+            dist/checksums.txt \
+            "dist/Discoursa-${GITHUB_REF_NAME}-macos-universal.zip" \
+            "$RUNNER_TEMP/tap-rendered"
+
+      - name: Push Formula and Cask to tap
+        env:
+          TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+        run: |
+          if [[ -z "$TAP_GITHUB_TOKEN" ]]; then
+            echo "::warning::TAP_GITHUB_TOKEN is not set — the Homebrew tap was not updated."
+            exit 0
+          fi
+          echo "::add-mask::$TAP_GITHUB_TOKEN"
+          VERSION="${GITHUB_REF_NAME#v}"
+          git clone --depth 1 https://github.com/AgiMaulana/homebrew-discoursa.git tap
+          mkdir -p tap/Formula tap/Casks
+          cp "$RUNNER_TEMP/tap-rendered/Formula/discoursa.rb" tap/Formula/discoursa.rb
+          cp "$RUNNER_TEMP/tap-rendered/Casks/discoursa.rb" tap/Casks/discoursa.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/discoursa.rb Casks/discoursa.rb
+          if git diff --cached --quiet; then
+            echo "Homebrew tap is already current for ${VERSION}"
+            exit 0
+          fi
+          git commit -m "discoursa ${VERSION}"
+          CREDENTIAL="$(printf 'x-access-token:%s' "${TAP_GITHUB_TOKEN}" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: Basic ${CREDENTIAL}" push origin HEAD:main

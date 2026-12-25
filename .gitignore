@@ -1,0 +1,25 @@
+# Binaries & build artifacts
+/ig-scraper
+/dist/
+/build/bin/
+gui/build/bin/
+gui/frontend/wailsjs/
+*.exe
+*.dmg
+*.app
+
+# Session & scraped output
+session.json
+output/
+results/
+*.xlsx
+*.csv
+
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc

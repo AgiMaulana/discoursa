@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T09:06:00Z",
+  "title": "Design System: IG Comments Scraper",
+  "extensions": {
+    "colorMeta": {
+      "signal-crimson": {
+        "role": "primary",
+        "displayName": "Signal Crimson",
+        "canonical": "#e11d48",
+        "tonalRamp": ["#4c0519", "#881337", "#9f1239", "#be123c", "#e11d48", "#f43f5e", "#fda4af", "#fff1f2"]
+      },
+      "signal-crimson-deep": {
+        "role": "primary",
+        "displayName": "Signal Crimson Deep",
+        "canonical": "#be123c",
+        "tonalRamp": ["#3b0414", "#6e0d2b", "#881337", "#be123c", "#e11d48", "#fb7185", "#fecdd3", "#fff1f2"]
+      },
+      "crimson-tint": {
+        "role": "primary",
+        "displayName": "Crimson Tint",
+        "canonical": "#fff1f2",
+        "tonalRamp": ["#4c0519", "#881337", "#be123c", "#e11d48", "#fb7185", "#fda4af", "#ffe4e6", "#fff1f2"]
+      },
+      "command-ochre": {
+        "role": "secondary",
+        "displayName": "Command Ochre",
+        "canonical": "#f5b700",
+        "tonalRamp": ["#3d2e00", "#664d00", "#997300", "#cc9900", "#f5b700", "#fcd34d", "#fde68a", "#fef6d8"]
+      },
+      "ochre-ink": {
+        "role": "secondary",
+        "displayName": "Ochre Ink",
+        "canonical": "#3d2e00",
+        "tonalRamp": ["#261c00", "#3d2e00", "#664d00", "#997300", "#cc9900", "#f5b700", "#fde68a", "#fef6d8"]
+      },
+      "ochre-tint": {
+        "role": "secondary",
+        "displayName": "Ochre Tint",
+        "canonical": "#fef6d8",
+        "tonalRamp": ["#3d2e00", "#664d00", "#997300", "#cc9900", "#f5b700", "#fcd34d", "#fef08a", "#fef6d8"]
+      },
+      "connected-emerald": {
+        "role": "tertiary",
+        "displayName": "Connected Emerald",
+        "canonical": "#059669",
+        "tonalRamp": ["#022c22", "#064e3b", "#065f46", "#047857", "#059669", "#10b981", "#6ee7b7", "#ecfdf5"]
+      },
+      "emerald-ink": {
+        "role": "tertiary",
+        "displayName": "Emerald Ink",
+        "canonical": "#065f46",
+        "tonalRamp": ["#022c22", "#064e3b", "#065f46", "#047857", "#059669", "#34d399", "#a7f3d0", "#ecfdf5"]
+      },
+      "emerald-tint": {
+        "role": "tertiary",
+        "displayName": "Emerald Tint",
+        "canonical": "#ecfdf5",
+        "tonalRamp": ["#022c22", "#064e3b", "#065f46", "#059669", "#34d399", "#6ee7b7", "#d1fae5", "#ecfdf5"]
+      },
+      "amber-ink": {
+        "role": "tertiary",
+        "displayName": "Amber Ink",
+        "canonical": "#92400e",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fcd34d", "#fffbeb"]
+      },
+      "amber-tint": {
+        "role": "tertiary",
+        "displayName": "Amber Tint",
+        "canonical": "#fffbeb",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#d97706", "#f59e0b", "#fcd34d", "#fef3c7", "#fffbeb"]
+      },
+      "amber-rule": {
+        "role": "tertiary",
+        "displayName": "Amber Rule",
+        "canonical": "#d97706",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fcd34d", "#fffbeb"]
+      },
+      "chalk-white": {
+        "role": "neutral",
+        "displayName": "Chalk White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#111111", "#27272a", "#52525b", "#71717a", "#a1a1aa", "#e4e4e7", "#fafafa", "#ffffff"]
+      },
+      "studio-paper": {
+        "role": "neutral",
+        "displayName": "Studio Paper",
+        "canonical": "#fafafa",
+        "tonalRamp": ["#111111", "#27272a", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5", "#fafafa"]
+      },
+      "studio-fog": {
+        "role": "neutral",
+        "displayName": "Studio Fog",
+        "canonical": "#f4f4f5",
+        "tonalRamp": ["#111111", "#27272a", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5"]
+      },
+      "structural-ink": {
+        "role": "neutral",
+        "displayName": "Structural Ink",
+        "canonical": "#111111",
+        "tonalRamp": ["#09090b", "#111111", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#e4e4e7"]
+      },
+      "graphite-muted": {
+        "role": "neutral",
+        "displayName": "Graphite Muted",
+        "canonical": "#52525b",
+        "tonalRamp": ["#111111", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5"]
+      },
+      "hairline-zinc": {
+        "role": "neutral",
+        "displayName": "Hairline Zinc",
+        "canonical": "#e4e4e7",
+        "tonalRamp": ["#111111", "#27272a", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#fafafa"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display / KPI Counter",
+        "purpose": "4-column KPI strip counters with fixed-width tabular numerals."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Top command bar app title and modal dialog headings."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Inline empty-table state heading inside the always-visible comments sheet."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base document copy and primary URL staging input."
+      },
+      "body-compact": {
+        "displayName": "Body Compact",
+        "purpose": "Comment rows, standard buttons, form fields, banners, and safety notes."
+      },
+      "label": {
+        "displayName": "Uppercase Label",
+        "purpose": "Field labels, control-strip headers, KPI labels, and sticky table column headers."
+      },
+      "mono": {
+        "displayName": "Inline Mono",
+        "purpose": "Cookie key names and keyboard shortcut references in Advanced auth."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Decisive deceleration curve for buttons, chevron rotation, drawer reveal, and progress fill."
+      },
+      {
+        "name": "duration-fast",
+        "value": "0.12s",
+        "purpose": "Immediate state flips on segmented controls, checkboxes, filter chips, sort arrows, and copy buttons."
+      },
+      {
+        "name": "duration-standard",
+        "value": "0.14s",
+        "purpose": "Button and input hover/focus color transitions."
+      },
+      {
+        "name": "duration-drawer",
+        "value": "0.2s",
+        "purpose": "Collapsible Advanced settings drawer entrance animation."
+      },
+      {
+        "name": "duration-progress",
+        "value": "0.22s",
+        "purpose": "Live scrape progress bar width updates."
+      }
+    ],
+    "breakpoints": [
+      { "name": "container-max", "value": "1060px" },
+      { "name": "window-default", "value": "980px" },
+      { "name": "tablet-narrow", "value": "820px" },
+      { "name": "window-min", "value": "780px" },
+      { "name": "compact", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signal Crimson primary CTA for starting comment collection or confirming auth actions.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/></svg><span>Collect Comments</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1.5px solid var(--rule, #111111); background: var(--crimson, #e11d48); color: #ffffff; font-family: var(--font-display, \"Archivo\", sans-serif); font-weight: 700; font-size: 14px; line-height: 1.2; letter-spacing: -0.01em; padding: 10px 20px; border-radius: 0; cursor: pointer; transition: background-color 0.14s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: var(--crimson-hover, #be123c); } .ds-btn-primary:focus-visible { outline: 2px solid var(--crimson, #e11d48); outline-offset: 2px; } .ds-btn-icon { width: 15px; height: 15px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Ink Command Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "High-contrast Structural Ink button used in the ochre topbar for Sign In and Account actions.",
+      "html": "<button class=\"ds-btn-ink\" type=\"button\">Account</button>",
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--rule, #111111); background: var(--ink, #111111); color: #ffffff; font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-weight: 600; font-size: 13px; line-height: 1.2; padding: 9px 16px; border-radius: 0; cursor: pointer; transition: background-color 0.14s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-ink:hover { background: #27272a; } .ds-btn-ink:focus-visible { outline: 2px solid var(--crimson, #e11d48); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary ink-framed action button for file exports, folder picker, and session verification.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/></svg><span>Open Report.xlsx</span></button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1.5px solid var(--rule, #111111); background: var(--bg, #ffffff); color: var(--ink, #111111); font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-weight: 600; font-size: 12px; line-height: 1.2; padding: 6px 11px; border-radius: 0; cursor: pointer; transition: background-color 0.14s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-outline:hover { background: var(--surface-strong, #f4f4f5); } .ds-btn-outline:focus-visible { outline: 2px solid var(--crimson, #e11d48); outline-offset: 2px; } .ds-btn-icon { width: 15px; height: 15px; flex-shrink: 0; }"
+    },
+    {
+      "name": "URL Staging Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Sharp-cornered Studio Paper input with leading link icon and crimson focus border shift.",
+      "html": "<div class=\"ds-input-wrap\"><svg class=\"ds-field-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/></svg><input class=\"ds-input\" type=\"text\" placeholder=\"https://www.instagram.com/reel/CBHH2KjI6BW/\" /></div>",
+      "css": ".ds-input-wrap { position: relative; display: flex; align-items: center; width: 100%; max-width: 440px; } .ds-field-icon { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--ink-muted, #52525b); pointer-events: none; } .ds-input { width: 100%; background: var(--surface, #fafafa); border: 1.5px solid var(--rule, #111111); padding: 10px 12px 10px 36px; color: var(--ink, #111111); font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 14px; font-weight: 500; border-radius: 0; caret-color: var(--crimson, #e11d48); transition: background-color 0.14s ease, border-color 0.14s ease; } .ds-input::placeholder { color: #71717a; font-weight: 400; } .ds-input:focus { background: var(--bg, #ffffff); border-color: var(--crimson, #e11d48); outline: none; }"
+    },
+    {
+      "name": "Export Format Chip Check",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Unified square ink-and-ochre custom checkbox embedded inside an ochre-tinted export format chip.",
+      "html": "<label class=\"ds-chip-check\"><input type=\"checkbox\" checked /><span class=\"ds-check-box\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg></span><span>Excel (.xlsx)</span></label>",
+      "css": ".ds-chip-check { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1.5px solid var(--rule-soft, #e4e4e7); background: var(--surface, #fafafa); font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 12px; font-weight: 600; color: var(--ink, #111111); cursor: pointer; user-select: none; transition: border-color 0.12s ease, background-color 0.12s ease; } .ds-chip-check:has(input:checked) { border-color: var(--rule, #111111); background: var(--ochre-soft, #fef6d8); } .ds-chip-check input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; } .ds-check-box { width: 15px; height: 15px; border: 1.5px solid var(--rule, #111111); background: var(--bg, #ffffff); display: grid; place-items: center; color: transparent; transition: background-color 0.12s ease, color 0.12s ease; } .ds-check-box svg { width: 10px; height: 10px; } .ds-chip-check input:checked + .ds-check-box { background: var(--ink, #111111); color: var(--ochre, #f5b700); } .ds-chip-check input:focus-visible + .ds-check-box { outline: 2px solid var(--crimson, #e11d48); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Volume Selector",
+      "kind": "custom",
+      "refersTo": "segmented-active",
+      "description": "Ink-framed tabular-nums segmented control for choosing comment collection volume.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Volume\"><button type=\"button\" class=\"ds-seg-btn ds-active\">100</button><button type=\"button\" class=\"ds-seg-btn\">500</button><button type=\"button\" class=\"ds-seg-btn\">1,000</button><button type=\"button\" class=\"ds-seg-btn\">All</button></div>",
+      "css": ".ds-segmented { display: inline-flex; border: 1.5px solid var(--rule, #111111); background: var(--bg, #ffffff); } .ds-seg-btn { background: transparent; border: none; border-right: 1px solid var(--rule, #111111); color: var(--ink, #111111); padding: 6px 12px; font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 0.12s ease, color 0.12s ease; } .ds-seg-btn:last-child { border-right: none; } .ds-seg-btn:hover:not(.ds-active) { background: var(--surface-strong, #f4f4f5); } .ds-seg-btn.ds-active { background: var(--ink, #111111); color: #ffffff; } .ds-seg-btn:focus-visible { outline: 2px solid var(--crimson, #e11d48); outline-offset: -2px; }"
+    },
+    {
+      "name": "Filter Chip Bar",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Audience triage chips with tabular counts, ochre-tint hover, and ink active fill.",
+      "html": "<div class=\"ds-filter-chips\" role=\"group\" aria-label=\"Quick comment filters\"><button type=\"button\" class=\"ds-filter-chip ds-active\">All (128)</button><button type=\"button\" class=\"ds-filter-chip\">Top Liked (42)</button><button type=\"button\" class=\"ds-filter-chip\">Verified (6)</button><button type=\"button\" class=\"ds-filter-chip\">Replies (19)</button></div>",
+      "css": ".ds-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ds-filter-chip { background: var(--bg, #ffffff); border: 1px solid var(--rule, #111111); padding: 5px 11px; font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 12px; font-weight: 700; color: var(--ink, #111111); font-variant-numeric: tabular-nums; border-radius: 0; cursor: pointer; transition: background-color 0.12s ease, color 0.12s ease; } .ds-filter-chip:hover:not(.ds-active) { background: var(--ochre-soft, #fef6d8); } .ds-filter-chip.ds-active { background: var(--ink, #111111); color: #ffffff; } .ds-filter-chip:focus-visible { outline: 2px solid var(--crimson, #e11d48); outline-offset: 2px; }"
+    },
+    {
+      "name": "Session Status Pill",
+      "kind": "nav",
+      "refersTo": "status-pill",
+      "description": "Chalk-white ink-bordered status badge with circular emerald telemetry dot in the ochre topbar.",
+      "html": "<span class=\"ds-status-pill\"><span class=\"ds-status-dot\" aria-hidden=\"true\"></span><span>Connected (@brandstudio)</span></span>",
+      "css": ".ds-status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--bg, #ffffff); border: 1.5px solid var(--rule, #111111); font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 12px; font-weight: 600; color: var(--ink, #111111); white-space: nowrap; } .ds-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald, #059669); flex-shrink: 0; }"
+    },
+    {
+      "name": "4-Column KPI Strip",
+      "kind": "card",
+      "refersTo": "kpi-cell",
+      "description": "Structural ink-ruled KPI grid pairing uppercase labels with Archivo 700 tabular counters.",
+      "html": "<div class=\"ds-kpi-strip\"><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Comments</span><strong class=\"ds-kpi-value\">482</strong></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Replies</span><strong class=\"ds-kpi-value\">64</strong></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Unique Users</span><strong class=\"ds-kpi-value\">391</strong></div><div class=\"ds-kpi-cell\"><span class=\"ds-kpi-label\">Elapsed</span><strong class=\"ds-kpi-value\">3.4s</strong></div></div>",
+      "css": ".ds-kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--rule, #111111); background: var(--surface, #fafafa); } .ds-kpi-cell { padding: 13px 18px; border-right: 1.5px solid var(--rule, #111111); } .ds-kpi-cell:last-child { border-right: none; } .ds-kpi-label { display: block; font-family: var(--font-ui, \"Hanken Grotesk\", sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted, #52525b); } .ds-kpi-value { display: block; margin-top: 2px; font-family: var(--font-display, \"Archivo\", sans-serif); font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink, #111111); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Studio Signal Grid",
+    "overview": "Studio Signal Grid turns IG Comments Scraper into a bright, decisive marketing-studio command desk. Built for non-technical social and marketing teams running a local-first Wails desktop app, the interface rejects both dark-slate developer utilities and soft, low-contrast SaaS dashboards. Every region is anchored by crisp chalk-white surfaces, sharp right-angled geometry, and decisive 1.5px structural ink borders—with zero drop shadows anywhere—so marketers immediately land in an operational KPI strip and campaign comments sheet ready for collection and triage.\n\nColor operates strictly as an operational signal rather than ambient decoration. A full-width warm ochre header locks the application identity and local-first privacy promise to the top of the viewport, crimson fires only on the primary collection CTA, focus outlines, live progress, active sort arrows, and errors, and emerald verifies live Instagram connection and verified handles. Typography pairs self-hosted geometric display lettering (`Archivo`) for headings, primary CTAs, and tabular KPI counters with clean humanist grotesk copy (`Hanken Grotesk`) for rapid scanning across comment sheets.",
+    "keyCharacteristics": [
+      "High-contrast chalk-white canvas (`#ffffff`) framed by crisp 1.5px/2px structural ink rules (`#111111`), zero border radius on all containers and controls, and zero drop shadows across workspace and modals alike.",
+      "Full-width sticky ochre command bar (`#f5b700`) anchoring the `IG` ink monogram, app title, local-first reassurance, and live session status.",
+      "Always-visible operate workspace: 4-column structural KPI strip and framed campaign comments sheet (with sticky scope header and inline empty-table state) appear immediately on load.",
+      "Signal-only chromatic accents: crimson for primary action, focus, active sort arrows, and errors; emerald for connected and verified states; amber for partial-scrape warnings.",
+      "Fixed-width tabular numerals (`font-variant-numeric: tabular-nums`) on KPI strips, live progress counters, filter chip counts, likes, and UTC timestamps.",
+      "Progressive disclosure that keeps technical controls (engine selection, developer JSON/JSONL formats, manual cookie entry) out of the everyday marketer path until requested."
+    ],
+    "rules": [
+      {
+        "name": "The Signal-Only Chroma Rule",
+        "body": "Chromatic fills (Crimson, Ochre, Emerald, Amber) exist strictly to communicate command hierarchy, primary action, or live status. Never apply decorative gradients or colored card backgrounds to neutral data regions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Chalk-First Surface Rule",
+        "body": "The desktop window and workspace always open on crisp Chalk White (`#ffffff`) with Studio Paper (`#fafafa`) and Studio Fog (`#f4f4f5`) providing tonal separation inside ink-framed bands.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Counter Rule",
+        "body": "Every numeric readout that updates or aligns vertically—KPI counters, live scrape progress labels, volume segments, filter chip counts, like counts, and UTC timestamps—must apply `font-variant-numeric: tabular-nums` so digits never jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Offline-First Font Rule",
+        "body": "Both display and UI typefaces are self-hosted in `gui/frontend/dist/fonts/` via `@font-face` (`font-display: swap`) so the Wails binary never depends on external font CDNs.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Shadow Architecture Rule",
+        "body": "Every surface—including the Authentication Modal—is strictly flat (`box-shadow: none`). Separation is achieved solely with `1.5px`/`2px` Structural Ink rules, tonal paper steps, and the modal backdrop scrim.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do frame primary workspace bands, inputs, buttons, KPI strips, and modals with `1.5px`–`2px` Structural Ink (`#111111`) rules and `0px` border radius.",
+      "Do reserve Signal Crimson (`#e11d48`) strictly for the primary CTA, focus states, live progress fill, active sort indicators, and error alerts.",
+      "Do apply `font-variant-numeric: tabular-nums` to all counters, progress labels, likes, and UTC dates.",
+      "Do use the unified custom square ink-and-ochre `.check-box` across both standalone toggles and export format chips.",
+      "Do keep technical options (collection engine, JSON/JSONL formats, manual cookie entry) tucked inside the collapsible Advanced drawer or Advanced modal tab so the default canvas stays focused for marketers.",
+      "Do use inline stroke SVGs (`1.8`–`2.4` stroke-width, `currentColor`) for all icons and bundle fonts locally for offline desktop reliability."
+    ],
+    "donts": [
+      "Don't add border radius (`4px`, `8px`, pill radii) to buttons, cards, chips, checkboxes, or inputs; reserve `50%` exclusively for `6px`–`8px` status dots.",
+      "Don't apply drop shadows to any surface, button, card, KPI cell, or modal dialog.",
+      "Don't introduce dark-slate themes, glassmorphism, or decorative gradients that dilute the high-contrast chalk-and-ink legibility.",
+      "Don't load fonts or icons from external CDNs in the Wails desktop bundle."
+    ]
+  }
+}

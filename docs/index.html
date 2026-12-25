@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discoursa — Local-First Social Media Marketing Intelligence &amp; AI Insights</title>
+  <meta name="description" content="Collect and import social comments and marketplace reviews locally, triage buying intent and risk, run 1-click ACP AI sentiment analysis with zero API keys, and export branded reports without sharing your passwords." />
+  <meta property="og:title" content="Discoursa — Local-first social media marketing intelligence" />
+  <meta property="og:description" content="Local-first desktop app, Go CLI, and 1-click ACP AI sentiment &amp; ABSA insights for marketing and social media teams. Zero passwords stored." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' fill='%23111111'/%3E%3Ctext x='18' y='24' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='15' fill='%23f5b700'%3EDC%3C/text%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ig-scraper-site-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#overview">Skip to main content</a>
+
+  <!-- Mobile Command Bar (shown <= 980px) -->
+  <header class="mobile-bar" aria-label="Mobile navigation">
+    <a class="mobile-brand" href="#overview">
+      <span class="brand-mark brand-mark-sm" aria-hidden="true">DC</span>
+      <span class="mobile-brand-title">Discoursa</span>
+    </a>
+    <div class="mobile-bar-actions">
+      <button class="mobile-theme-btn" id="mobileThemeToggle" type="button" aria-pressed="false" aria-label="Toggle Light and Dark theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      </button>
+      <a class="btn btn-primary mobile-dl-btn" href="#install">Install</a>
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Toggle section index">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-privacy-strip">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span>0 passwords stored &middot; runs on your device</span>
+  </div>
+
+  <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile dossier index" hidden>
+    <a class="mobile-drawer-link" href="#overview"><span>01</span> Overview</a>
+    <a class="mobile-drawer-link" href="#workbench"><span>02</span> 6-View Workbench</a>
+    <a class="mobile-drawer-link" href="#insights"><span>03</span> Campaign Insights</a>
+    <a class="mobile-drawer-link" href="#local-ai"><span>04</span> Local AI via ACP</a>
+    <a class="mobile-drawer-link" href="#cli"><span>05</span> Dual-Engine &amp; CLI</a>
+    <a class="mobile-drawer-link" href="#install"><span>06</span> Install</a>
+  </nav>
+
+  <div class="dossier-shell">
+    <!-- Sticky Left Command Rail -->
+    <aside class="command-rail" aria-label="Primary navigation and download">
+      <a class="rail-brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true">DC</span>
+        <span class="brand-copy">
+          <span class="brand-title">Discoursa</span>
+          <span class="brand-meta">v1.0.0 &middot; Local-first</span>
+        </span>
+      </a>
+
+      <nav class="rail-nav" aria-label="Dossier sections">
+        <a class="rail-link is-active" href="#overview" data-section="overview">
+          <span class="rail-num">01</span>
+          <span class="rail-label">Overview</span>
+        </a>
+        <a class="rail-link" href="#workbench" data-section="workbench">
+          <span class="rail-num">02</span>
+          <span class="rail-label">6-View Workbench</span>
+        </a>
+        <a class="rail-link" href="#insights" data-section="insights">
+          <span class="rail-num">03</span>
+          <span class="rail-label">Campaign Insights</span>
+        </a>
+        <a class="rail-link" href="#local-ai" data-section="local-ai">
+          <span class="rail-num">04</span>
+          <span class="rail-label">Local AI via ACP</span>
+        </a>
+        <a class="rail-link" href="#cli" data-section="cli">
+          <span class="rail-num">05</span>
+          <span class="rail-label">Dual-Engine &amp; CLI</span>
+        </a>
+        <a class="rail-link" href="#install" data-section="install">
+          <span class="rail-num">06</span>
+          <span class="rail-label">Install</span>
+        </a>
+      </nav>
+
+      <div class="rail-install">
+        <a class="btn btn-primary rail-btn" href="https://github.com/AgiMaulana/discoursa/releases/latest" target="_blank" rel="noopener noreferrer">
+          Download Desktop App
+        </a>
+        <a class="btn btn-outline rail-btn" href="https://github.com/AgiMaulana/discoursa/releases" target="_blank" rel="noopener noreferrer">
+          GitHub Releases
+        </a>
+        <button class="brew-box" type="button" data-copy="brew install --cask AgiMaulana/discoursa/discoursa" aria-label="Copy Homebrew Cask install command">
+          <code>brew install --cask AgiMaulana/discoursa/discoursa</code>
+          <span class="copy-toast" aria-live="polite"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Studio Canvas -->
+    <div class="studio-canvas">
+      <header class="utility-bar">
+        <div class="privacy-signal">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>0 passwords stored &middot; runs on your device</span>
+        </div>
+        <div class="utility-actions">
+          <a class="utility-link" href="#cli">CLI &amp; AI Skill</a>
+          <button class="theme-btn" id="themeToggle" type="button" aria-pressed="false" aria-label="Toggle Light and Dark theme">Light / Dark</button>
+          <a class="utility-link" href="https://github.com/AgiMaulana/discoursa" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </header>
+
+      <main>
+        <!-- 01 & 02: First Viewport Hero + Interactive 6-View Workbench -->
+        <section id="overview" class="hero-stage" data-observe="overview">
+          <h1 class="hero-headline">Turn social conversations<br />into marketing intelligence.</h1>
+          <p class="hero-subhead">
+            Local-first workspace for Instagram, TikTok, YouTube, X, and marketplace reviews. Collect and import comments on your device, triage buying intent and risk, run 1-click ACP AI sentiment analysis with zero API keys, and export branded reports without storing passwords.
+          </p>
+
+          <div id="workbench" class="workbench-frame" data-observe="workbench">
+            <div class="workbench-tabs" role="tablist" aria-label="Desktop workbench screens">
+              <button class="wb-tab is-active" role="tab" aria-selected="true" aria-controls="workbenchPanel" id="tab-campaign" data-view="campaign" type="button">
+                <span class="wb-num">01</span>
+                <span class="wb-name">Campaign Workspace</span>
+              </button>
+              <button class="wb-tab" role="tab" aria-selected="false" aria-controls="workbenchPanel" id="tab-intent" data-view="intent" type="button">
+                <span class="wb-num">02</span>
+                <span class="wb-name">Buying Intent</span>
+              </button>
+              <button class="wb-tab" role="tab" aria-selected="false" aria-controls="workbenchPanel" id="tab-velocity" data-view="velocity" type="button">
+                <span class="wb-num">03</span>
+                <span class="wb-name">Velocity &amp; Keywords</span>
+              </button>
+              <button class="wb-tab" role="tab" aria-selected="false" aria-controls="workbenchPanel" id="tab-acp" data-view="acp" type="button">
+                <span class="wb-num">04</span>
+                <span class="wb-name">1-Click ACP AI</span>
+              </button>
+              <button class="wb-tab" role="tab" aria-selected="false" aria-controls="workbenchPanel" id="tab-sentiment" data-view="sentiment" type="button">
+                <span class="wb-num">05</span>
+                <span class="wb-name">Sentiment &amp; ABSA</span>
+              </button>
+              <button class="wb-tab" role="tab" aria-selected="false" aria-controls="workbenchPanel" id="tab-risk" data-view="risk" type="button">
+                <span class="wb-num">06</span>
+                <span class="wb-name">Risk Escalations</span>
+              </button>
+            </div>
+
+            <div class="workbench-viewport" id="workbenchPanel" role="tabpanel" aria-labelledby="tab-campaign">
+              <img
+                id="workbenchImage"
+                class="workbench-img"
+                src="assets/plates/workbench-screenshot.png?v=discoursa"
+                alt="Discoursa desktop application showing multi-post campaign workspace, 1,000 comments KPI strip, Campaign Comparison table, and filter chips"
+                width="2000"
+                height="1298"
+              />
+            </div>
+
+            <div class="proof-strip" aria-label="Measured product capabilities">
+              <div class="proof-cell">0 Passwords Stored</div>
+              <div class="proof-cell">1,000 Comments / 109s</div>
+              <div class="proof-cell">12 Emotions + ABSA</div>
+              <div class="proof-cell">XLSX &middot; CSV &middot; JSON</div>
+            </div>
+          </div>
+
+          <!-- Active Screen Brief Bar (below 756px fold) -->
+          <div class="screen-brief-bar">
+            <div class="screen-brief-text">
+              <strong id="workbenchTitle">01 &mdash; Multi-Post Campaign Workspace</strong>
+              <p id="workbenchCaption">Queue multiple Reels or posts, monitor tabular KPIs (1,000 comments, 899 unique users in 109.3s), compare per-post questions and noise ratios, and open styled Excel workbooks in one click.</p>
+            </div>
+            <div class="screen-brief-actions">
+              <button class="btn btn-outline btn-sm" id="prevViewBtn" type="button" aria-label="Previous workbench screen">Prev</button>
+              <button class="btn btn-outline btn-sm" id="nextViewBtn" type="button" aria-label="Next workbench screen">Next</button>
+              <button class="btn btn-ink btn-sm" id="expandViewBtn" type="button">Inspect Full Screen</button>
+            </div>
+          </div>
+
+          <!-- Six-Screen Contact Strip -->
+          <div class="contact-strip" aria-label="All six captured desktop screens">
+            <button class="contact-thumb is-active" type="button" data-view="campaign">
+              <img src="assets/screenshots/01-campaign-workspace.jpg?v=discoursa" alt="Campaign Workspace thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>01</span> Campaign</span>
+            </button>
+            <button class="contact-thumb" type="button" data-view="intent">
+              <img src="assets/screenshots/02-buying-intent-triage.jpg?v=discoursa" alt="Buying Intent thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>02</span> Buying Intent</span>
+            </button>
+            <button class="contact-thumb" type="button" data-view="velocity">
+              <img src="assets/screenshots/03-campaign-insights-velocity.jpg?v=discoursa" alt="Engagement Velocity thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>03</span> Velocity</span>
+            </button>
+            <button class="contact-thumb" type="button" data-view="acp">
+              <img src="assets/screenshots/04-ai-acp-connect.jpg?v=discoursa" alt="1-Click ACP AI modal thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>04</span> ACP AI Setup</span>
+            </button>
+            <button class="contact-thumb" type="button" data-view="sentiment">
+              <img src="assets/screenshots/05-ai-sentiment-absa.png?v=discoursa" alt="Sentiment and ABSA charts thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>05</span> Sentiment &amp; ABSA</span>
+            </button>
+            <button class="contact-thumb" type="button" data-view="risk">
+              <img src="assets/screenshots/06-ai-executive-risk-summary.jpg?v=discoursa" alt="Executive Summary and Risk Escalations thumbnail" loading="lazy" width="2000" height="1298" />
+              <span class="contact-label"><span>06</span> Risk Summary</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 03: Campaign Insights & Marketer Triage -->
+        <section id="insights" class="dossier-section" data-observe="insights">
+          <div class="section-head">
+            <h2 class="section-title">Turn raw comment threads into campaign decisions.</h2>
+            <p class="section-lead">
+              Built for social and marketing teams who need answers before the wrap-up deck is due&mdash;without writing formulas, pasting cookies into cloud SaaS tools, or digging through spam.
+            </p>
+          </div>
+
+          <div class="ledger-grid">
+            <article class="ledger-cell">
+              <h3>Multi-source queue &amp; comparison</h3>
+              <p>Paste links from <strong>Instagram</strong>, <strong>TikTok</strong>, <strong>YouTube</strong>, or <strong>X</strong> (or import marketplace reviews) into one named campaign. Compare average likes, question share, and noise percentage side by side, and revisit saved runs in local history with snapshot diffs.</p>
+            </article>
+            <article class="ledger-cell">
+              <h3>Intent, questions &amp; risk filters</h3>
+              <p>Isolate <strong>Top Liked</strong>, <strong>Questions</strong>, <strong>Buying Intent</strong>, <strong>Risk / Support</strong>, <strong>Verified</strong>, and <strong>Replies</strong> in one click. Customize keyword packs, hide emoji/tag noise, star standout quotes, and add per-row triage notes.</p>
+            </article>
+            <article class="ledger-cell">
+              <h3>Velocity, giveaways &amp; clean Excel</h3>
+              <p>Click bars in the <strong>Engagement Velocity</strong> timeline to filter date windows, track unanswered comments via your brand <code>@handle</code>, run auditable Giveaway Picker draws, generate Quote Cards, or export styled <code>.xlsx</code> and UTF-8 <code>.csv</code> sheets.</p>
+            </article>
+          </div>
+
+          <div class="spread-grid spread-asymmetric">
+            <figure class="framed-figure">
+              <button class="figure-zoom" type="button" data-lightbox-index="2" aria-label="Inspect Campaign Insights and Engagement Velocity full screen">
+                <img src="assets/screenshots/03-campaign-insights-velocity.jpg?v=discoursa" alt="Engagement Velocity bar chart, Top Keywords, Hashtags and Mentions, and Top Commenters inside Discoursa" loading="lazy" width="2000" height="1298" />
+                <span class="zoom-badge">Expand 2000&times;1298</span>
+              </button>
+              <figcaption class="figure-caption">
+                <strong>Engagement Velocity &amp; Keyword Surface</strong>
+                <span>Interactive peak-week bars, top keywords, @mentions, top commenters, brand reply-gap tracking, and customizable Intent/Risk keyword packs.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="framed-figure">
+              <button class="figure-zoom" type="button" data-lightbox-index="1" aria-label="Inspect Buying Intent filter view full screen">
+                <img src="assets/screenshots/02-buying-intent-triage.jpg?v=discoursa" alt="Buying Intent filter active with 68 comments tagged INTENT and inline triage buttons" loading="lazy" width="2000" height="1298" />
+                <span class="zoom-badge">Expand 2000&times;1298</span>
+              </button>
+              <figcaption class="figure-caption">
+                <strong>Buying Intent &amp; Per-Row Triage</strong>
+                <span>Spot &ldquo;how to buy&rdquo; leads immediately with amber INTENT badges, inline star/notes controls, and one-click quote copy.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 04: Local AI via ACP & Two-Tier Sentiment / ABSA -->
+        <section id="local-ai" class="dossier-section" data-observe="local-ai">
+          <div class="section-head">
+            <h2 class="section-title">1-click AI sentiment &amp; aspect analysis&mdash;zero API keys required.</h2>
+            <p class="section-lead">
+              Attach an AI coding agent you already have installed via the <strong>Agent Client Protocol (ACP)</strong>, connect local <strong>Ollama</strong> models, or bring your own OpenAI, Anthropic, or Gemini key. Optional <code>@handle</code> anonymization scrubs usernames before analysis.
+            </p>
+          </div>
+
+          <!-- Ochre ACP Signal Strip -->
+          <div class="acp-banner" role="region" aria-label="Supported local AI providers">
+            <div class="acp-banner-lead">
+              <span class="status-dot" aria-hidden="true"></span>
+              <strong>Auto-discovered ACP agents</strong>
+              <span>Uses your existing local sign-in&mdash;no billing setup or raw API keys needed.</span>
+            </div>
+            <div class="acp-providers">
+              <span class="provider-tag is-connected">Antigravity</span>
+              <span class="provider-tag">OpenCode</span>
+              <span class="provider-tag">Kiro</span>
+              <span class="provider-tag">Command Code</span>
+              <span class="provider-tag is-muted">Ollama (Offline)</span>
+              <span class="provider-tag is-muted">BYOK API</span>
+            </div>
+          </div>
+
+          <!-- Two-Tier Analysis Architecture Strip -->
+          <div class="spec-table-wrap">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th scope="col">Analysis Layer</th>
+                  <th scope="col">What It Measures</th>
+                  <th scope="col">Why Marketers Care</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Macro Sentiment (Volume vs. Like-Weight)</strong></td>
+                  <td><code>positive</code>, <code>negative</code>, <code>neutral</code>, <code>mixed</code>&mdash;scored both unweighted and weighted by <code>1 + like_count</code>.</td>
+                  <td>Separates loud low-like replies from high-agreement audience consensus (e.g. 31% volume vs. 51% like-weighted positive).</td>
+                </tr>
+                <tr>
+                  <td><strong>12 Granular Emotions &amp; Intents</strong></td>
+                  <td><code>loved</code>, <code>excited</code>, <code>grateful</code>, <code>amused</code>, <code>curious_purchase_intent</code>, <code>suggestion_request</code>, <code>informational</code>, <code>skeptical</code>, <code>confused</code>, <code>disappointed</code>, <code>frustrated</code>, <code>hated</code>.</td>
+                  <td>Click any bar in the report to filter the comments sheet straight to purchase questions, feature requests, or skepticism.</td>
+                </tr>
+                <tr>
+                  <td><strong>Aspect-Based Drivers (ABSA)</strong></td>
+                  <td>Discovers post-specific product themes (e.g. <em>Design &amp; Colorway</em>, <em>Pricing &amp; Value</em>, <em>Software</em>) grounded in verbatim quotes.</td>
+                  <td>Pinpoints exactly what drives praise versus friction without hand-reading 1,000 rows.</td>
+                </tr>
+                <tr>
+                  <td><strong>PR / Risk Escalations &amp; Report Bundle</strong></td>
+                  <td>Flags scam solicitations, privacy accusations, and moderation risks; exports <code>.xlsx</code> + <code>.md</code> + <code>summary_stats.json</code>.</td>
+                  <td>Gives leadership an executive summary, pinned FAQ draft, and immediate moderation list in one folder.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Three-Frame AI Proof Spread -->
+          <div class="ai-proof-grid">
+            <figure class="framed-figure ai-proof-wide">
+              <button class="figure-zoom" type="button" data-lightbox-index="4" aria-label="Inspect AI Sentiment and Aspect-Based Drivers report full screen">
+                <img src="assets/screenshots/05-ai-sentiment-absa.png?v=discoursa" alt="AI Insights Report showing Macro Sentiment raw volume vs like-weighted agreement, 11 granular emotions and intents bars, and Aspect-Based Drivers" loading="lazy" width="2000" height="1298" />
+                <span class="zoom-badge">Expand 2000&times;1298</span>
+              </button>
+              <figcaption class="figure-caption">
+                <strong>Macro Sentiment, Granular Emotions &amp; Aspect-Based Drivers</strong>
+                <span>Every emotion bar clicks through to filter the live sheet; ABSA cards break down positive, negative, mixed, and neutral counts per theme.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="framed-figure">
+              <button class="figure-zoom" type="button" data-lightbox-index="3" aria-label="Inspect 1-Click ACP AI Agent modal full screen">
+                <img src="assets/screenshots/04-ai-acp-connect.jpg?v=discoursa" alt="AI Comment Insights modal showing Antigravity Connected via ACP, OpenCode, Kiro, stratified comments budget, and Anonymize handles checkbox" loading="lazy" width="2000" height="1298" />
+                <span class="zoom-badge">Expand 2000&times;1298</span>
+              </button>
+              <figcaption class="figure-caption">
+                <strong>1-Click ACP Agent Connection</strong>
+                <span>Auto-detects installed ACP servers, applies stratified sampling budgets, and anonymizes <code>@handles</code> before sending.</span>
+              </figcaption>
+            </figure>
+
+            <figure class="framed-figure">
+              <button class="figure-zoom" type="button" data-lightbox-index="5" aria-label="Inspect AI Executive Summary and PR Risk Escalations full screen">
+                <img src="assets/screenshots/06-ai-executive-risk-summary.jpg?v=discoursa" alt="AI Insights Report Executive Summary and PR Risk Escalations Detected alert card" loading="lazy" width="2000" height="1298" />
+                <span class="zoom-badge">Expand 2000&times;1298</span>
+              </button>
+              <figcaption class="figure-caption">
+                <strong>Executive Summary &amp; PR / Risk Escalations</strong>
+                <span>Surfaces scam links, privacy accusations, and unanswered high-like questions alongside one-click <code>.xlsx + .md + .json</code> export.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 05: Dual-Engine Architecture, Go CLI & Portable Agent Skill -->
+        <section id="cli" class="dossier-section" data-observe="cli">
+          <div class="section-head">
+            <h2 class="section-title">Local-first dual engine. Marketer GUI on top, Go CLI underneath.</h2>
+            <p class="section-lead">
+              Everything runs strictly on your own machine using your own IP and browser session saved at <code>0600</code> permissions. Engineers and automation pipelines get the exact same scraper as a ~12 MB single binary plus a portable Agent Skill.
+            </p>
+          </div>
+
+          <div class="engine-strip">
+            <div class="engine-cell">
+              <h3>Fast Async API <code>--engine api</code></h3>
+              <p>Cursor pagination, randomized jitter, exponential backoff on HTTP 429/5xx, and concurrent child reply thread fetching (<code>--include-replies</code>).</p>
+            </div>
+            <div class="engine-cell">
+              <h3>System Browser CDP <code>--engine browser</code></h3>
+              <p>Intercepts live GraphQL (<code>xdt_*</code> / <code>edge_*</code>) and REST JSON via your already-installed Chrome, Edge, Brave, or Arc&mdash;zero bundled Chromium.</p>
+            </div>
+            <div class="engine-cell engine-cell-default">
+              <h3>Automatic Fallback <code>--engine auto</code></h3>
+              <p>Default mode: starts on the fast API engine for speed and automatically falls back to browser interception when any source challenges or blocks an endpoint.</p>
+            </div>
+          </div>
+
+          <!-- Interactive CLI & Skill Bench -->
+          <div class="code-bench">
+            <div class="code-bench-tabs" role="tablist" aria-label="CLI and Skill documentation tabs">
+              <button class="code-tab is-active" role="tab" aria-selected="true" data-code-tab="quickstart" type="button">Quick Start CLI</button>
+              <button class="code-tab" role="tab" aria-selected="false" data-code-tab="flags" type="button">CLI Flags Reference</button>
+              <button class="code-tab" role="tab" aria-selected="false" data-code-tab="skill" type="button">AI Agent Skill</button>
+            </div>
+
+            <div class="code-panel is-active" data-code-panel="quickstart">
+              <div class="code-block-head">
+                <span>Authenticate &amp; scrape multiple sources from terminal</span>
+                <button class="copy-inline-btn" type="button" data-copy="discoursa login&#10;discoursa scrape https://www.instagram.com/reel/CBHH2KjI6BW/ --limit 1000 --include-replies --formats xlsx,csv,json --output output/post_comments">Copy commands</button>
+              </div>
+              <pre><code><span class="c-muted"># 1. Sign in via your installed Chrome / Edge / Brave / Arc (supports 2FA &amp; passkeys)</span>
+discoursa login
+
+<span class="c-muted"># Or verify your saved local session</span>
+discoursa status --verify
+
+<span class="c-muted"># 2. Scrape from Instagram, TikTok, YouTube, or X with nested replies</span>
+discoursa scrape https://www.instagram.com/reel/CBHH2KjI6BW/ \
+  --limit 1000 \
+  --include-replies \
+  --formats xlsx,csv,json \
+  --output output/post_comments
+
+<span class="c-muted"># Unlimited comments with NDJSON progress for scripting &amp; pipelines</span>
+discoursa scrape https://www.youtube.com/watch?v=dQw4w9WgXcQ --limit 0 --json</code></pre>
+            </div>
+
+            <div class="code-panel" data-code-panel="flags" hidden>
+              <div class="flags-table-wrap">
+                <table class="flags-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Flag</th>
+                      <th scope="col">Default</th>
+                      <th scope="col">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>-l, --limit</code></td><td><code>100</code></td><td>Maximum comments to collect (<code>0</code> = unlimited)</td></tr>
+                    <tr><td><code>-o, --output</code></td><td><code>output/comments.xlsx</code></td><td>Output file path (extension infers format)</td></tr>
+                    <tr><td><code>-f, --formats</code></td><td><em>inferred</em></td><td>Comma-separated export formats: <code>xlsx,csv,json,jsonl</code></td></tr>
+                    <tr><td><code>--include-replies</code></td><td><code>false</code></td><td>Fetch threaded child replies concurrently</td></tr>
+                    <tr><td><code>--engine</code></td><td><code>auto</code></td><td><code>auto</code> (API &rarr; Browser fallback), <code>api</code>, or <code>browser</code></td></tr>
+                    <tr><td><code>--session</code></td><td><em>OS config dir</em></td><td>Path to saved session JSON file (<code>0600</code> permissions)</td></tr>
+                    <tr><td><code>--delay-min</code> / <code>--delay-max</code></td><td><code>0.6</code> / <code>1.4</code></td><td>Jitter delay range in seconds between paginated requests</td></tr>
+                    <tr><td><code>--concurrency</code></td><td><code>3</code></td><td>Concurrent reply thread fetches in API mode</td></tr>
+                    <tr><td><code>--proxy</code></td><td><em>none</em></td><td>Optional HTTP or SOCKS5 proxy URL</td></tr>
+                    <tr><td><code>--json</code></td><td><code>false</code></td><td>Emit NDJSON progress and final summary to stdout</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="code-panel" data-code-panel="skill" hidden>
+              <div class="code-block-head">
+                <span>Portable Agent Skill &mdash; Python 3.9+ stdlib only (zero pip dependencies)</span>
+                <button class="copy-inline-btn" type="button" data-copy="python3 -m unittest -v skills/ig-comment-insights/scripts/test_scripts.py">Copy test command</button>
+              </div>
+              <pre><code><span class="c-muted"># Included at skills/ig-comment-insights/SKILL.md</span>
+<span class="c-muted"># Works with Antigravity, Claude Code, Cursor, Codex, and OpenCode.</span>
+
+<span class="c-muted"># 1. Deterministic preprocessing: parses .xlsx/.csv/.json/.jsonl, filters noise,</span>
+<span class="c-muted">#    links replies to parent comments, tracks --brand-handle reply gaps, optional --anonymize</span>
+python3 skills/ig-comment-insights/scripts/prepare_comments.py output/comments.xlsx --anonymize
+
+<span class="c-muted"># 2. Deterministic aggregation: validates sentiment + ABSA tags, computes unweighted &amp;</span>
+<span class="c-muted">#    like-weighted (1 + like_count) stats, writes enriched_comments.csv, summary_stats.json, report_draft.md</span>
+python3 skills/ig-comment-insights/scripts/aggregate_analysis.py
+
+<span class="c-muted"># Verify local skill test suite</span>
+python3 -m unittest -v skills/ig-comment-insights/scripts/test_scripts.py</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06: Install -->
+        <section id="install" class="dossier-section install-section" data-observe="install">
+          <div class="section-head">
+            <h2 class="section-title">Install in under a minute.</h2>
+            <p class="section-lead">
+              Choose the native Desktop App (macOS &amp; Windows) for visual campaign triage and 1-click ACP AI reports, or grab the single-binary CLI for terminal automation.
+            </p>
+          </div>
+
+          <div class="install-grid">
+            <!-- Marketer Primary Track -->
+            <div class="install-column install-primary">
+              <div class="install-col-head">
+                <h3>Desktop GUI (macOS &amp; Windows)</h3>
+                <span class="install-badge is-ochre">Recommended for Teams</span>
+              </div>
+
+              <p class="install-note">
+                Install via Homebrew Cask on macOS (clears Gatekeeper quarantine automatically) or download the latest <code>.zip</code> directly from GitHub Releases.
+              </p>
+
+              <div class="install-cmd-block">
+                <div class="install-cmd-head">
+                  <span>Homebrew Cask (macOS)</span>
+                  <button class="copy-inline-btn" type="button" data-copy="brew tap AgiMaulana/discoursa&#10;brew trust --tap agimaulana/discoursa&#10;brew install --cask AgiMaulana/discoursa/discoursa">Copy</button>
+                </div>
+                <pre><code>brew tap AgiMaulana/discoursa
+brew trust --tap agimaulana/discoursa
+brew install --cask AgiMaulana/discoursa/discoursa</code></pre>
+              </div>
+
+              <div class="install-actions">
+                <a class="btn btn-primary install-cta" href="https://github.com/AgiMaulana/discoursa/releases/latest" target="_blank" rel="noopener noreferrer">
+                  Download Latest Release
+                </a>
+                <a class="btn btn-outline install-cta" href="https://github.com/AgiMaulana/homebrew-discoursa" target="_blank" rel="noopener noreferrer">
+                  Homebrew Tap Docs
+                </a>
+              </div>
+
+              <details class="quarantine-note">
+                <summary>Downloaded manually on macOS? Clear Gatekeeper quarantine once</summary>
+                <div class="install-cmd-block install-cmd-inline">
+                  <pre><code>xattr -dr com.apple.quarantine "/Applications/Discoursa.app"</code></pre>
+                  <button class="copy-inline-btn" type="button" data-copy='xattr -dr com.apple.quarantine "/Applications/Discoursa.app"'>Copy</button>
+                </div>
+              </details>
+            </div>
+
+            <!-- Engineer Secondary Track -->
+            <div class="install-column">
+              <div class="install-col-head">
+                <h3>CLI Binary &amp; Build from Source</h3>
+                <span class="install-badge">macOS &middot; Linux &middot; Windows</span>
+              </div>
+
+              <p class="install-note">
+                Single ~12 MB Go binary with zero runtime dependencies. Script scrapes into Excel, CSV, JSON, or NDJSON pipelines.
+              </p>
+
+              <div class="install-cmd-block">
+                <div class="install-cmd-head">
+                  <span>Homebrew CLI (macOS &amp; Linux)</span>
+                  <button class="copy-inline-btn" type="button" data-copy="brew tap AgiMaulana/discoursa&#10;brew trust --tap agimaulana/discoursa&#10;brew install AgiMaulana/discoursa/discoursa">Copy</button>
+                </div>
+                <pre><code>brew tap AgiMaulana/discoursa
+brew trust --tap agimaulana/discoursa
+brew install AgiMaulana/discoursa/discoursa</code></pre>
+              </div>
+
+              <div class="install-cmd-block">
+                <div class="install-cmd-head">
+                  <span>Build from Source (Go 1.24+ &amp; Wails v2)</span>
+                  <button class="copy-inline-btn" type="button" data-copy="go build -ldflags=&quot;-s -w&quot; -o discoursa ./cmd/discoursa&#10;go install github.com/wailsapp/wails/v2/cmd/wails@latest&#10;cd gui &amp;&amp; wails build -s">Copy</button>
+                </div>
+                <pre><code>go build -ldflags="-s -w" -o discoursa ./cmd/discoursa
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+cd gui &amp;&amp; wails build -s</code></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Anchored Studio Footer -->
+      <footer class="studio-footer">
+        <div class="footer-brand">
+          <span class="brand-mark brand-mark-sm" aria-hidden="true">DC</span>
+          <div>
+            <strong>Discoursa</strong>
+            <span>MIT License &middot; Local-first Go + Wails v2 desktop &amp; CLI tool</span>
+          </div>
+        </div>
+        <nav class="footer-links" aria-label="Project links">
+          <a href="https://github.com/AgiMaulana/discoursa" target="_blank" rel="noopener noreferrer">Repository</a>
+          <a href="https://github.com/AgiMaulana/discoursa/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+          <a href="https://github.com/AgiMaulana/homebrew-discoursa" target="_blank" rel="noopener noreferrer">Homebrew Tap</a>
+          <a href="https://github.com/AgiMaulana/discoursa/blob/main/skills/ig-comment-insights/SKILL.md" target="_blank" rel="noopener noreferrer">AI Insights Skill</a>
+          <a href="https://github.com/AgiMaulana/discoursa/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Full-Resolution Screenshot Lightbox (zero-shadow 2px structural frame) -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <div class="lightbox-meta">
+          <span class="lightbox-index" id="lightboxIndex">01 / 06</span>
+          <strong id="lightboxTitle">Multi-Post Campaign Workspace</strong>
+        </div>
+        <div class="lightbox-controls">
+          <button class="btn btn-outline btn-sm lightbox-nav-btn" id="lightboxPrev" type="button">Prev</button>
+          <button class="btn btn-outline btn-sm lightbox-nav-btn" id="lightboxNext" type="button">Next</button>
+          <button class="btn btn-ink btn-sm" id="lightboxClose" type="button" aria-label="Close full-screen preview">Close &times;</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="assets/screenshots/01-campaign-workspace.jpg?v=discoursa" alt="Discoursa desktop application showing multi-post campaign workspace" width="2000" height="1298" />
+      </div>
+      <div class="lightbox-foot">
+        <p id="lightboxCaption"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
