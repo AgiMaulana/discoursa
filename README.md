@@ -48,6 +48,11 @@ brew install AgiMaulana/discoursa/discoursa
 
 # Desktop GUI (macOS)
 brew install --cask AgiMaulana/discoursa/discoursa
+
+# Upgrade an existing install
+brew update
+brew upgrade AgiMaulana/discoursa/discoursa
+brew upgrade --cask AgiMaulana/discoursa/discoursa
 ```
 
 > **Note:** `brew trust` is needed once because this is a third-party tap. The macOS desktop app is ad-hoc signed without Apple notarization, so the cask clears `com.apple.quarantine` automatically during install. See [AgiMaulana/homebrew-discoursa](https://github.com/AgiMaulana/homebrew-discoursa) for details.
