@@ -131,10 +131,41 @@
             </span>
             <span class="about-trigger-label">About</span>
           </button>
-          <span id="auth-pill" class="status-pill status-muted">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-text">Checking session&hellip;</span>
-          </span>
+          <div id="auth-menu-wrap" class="auth-menu-wrap">
+            <button
+              id="auth-pill"
+              class="status-pill status-pill-btn status-muted"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="auth-menu"
+              title="Connected accounts"
+            >
+              <span class="status-dot" aria-hidden="true"></span>
+              <span class="status-text">Checking session&hellip;</span>
+              <svg class="auth-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div id="auth-menu" class="auth-menu hidden" role="menu" aria-label="Connected accounts">
+              <button type="button" class="auth-menu-item" role="menuitem" data-auth-menu-platform="instagram">
+                <span id="auth-menu-dot-instagram" class="platform-dot" aria-hidden="true"></span>
+                <span class="auth-menu-meta">
+                  <span class="auth-menu-platform">Instagram</span>
+                  <span id="auth-menu-status-instagram" class="auth-menu-status">Not connected</span>
+                </span>
+                <span id="auth-menu-action-instagram" class="auth-menu-action">Connect</span>
+              </button>
+              <button type="button" class="auth-menu-item" role="menuitem" data-auth-menu-platform="x">
+                <span id="auth-menu-dot-x" class="platform-dot" aria-hidden="true"></span>
+                <span class="auth-menu-meta">
+                  <span class="auth-menu-platform">X (Twitter)</span>
+                  <span id="auth-menu-status-x" class="auth-menu-status">Not connected</span>
+                </span>
+                <span id="auth-menu-action-x" class="auth-menu-action">Connect</span>
+              </button>
+            </div>
+          </div>
           <button id="open-auth-btn" class="btn btn-ink" type="button">Sign In</button>
         </div>
       </div>

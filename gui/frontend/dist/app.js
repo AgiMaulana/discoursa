@@ -270,22 +270,39 @@ function renderHeaderAuthPill() {
   const igAuth = Boolean(ig && ig.authenticated);
   const xAuth = Boolean(x && x.authenticated);
 
-  const igDot = el("auth-platform-dot-instagram");
-  if (igDot) igDot.classList.toggle("connected", igAuth);
-  const xDot = el("auth-platform-dot-x");
-  if (xDot) xDot.classList.toggle("connected", xAuth);
+  const updatePlatformIndicators = (platform, st, isAuth, resolving) => {
+    const modalDot = el(`auth-platform-dot-${platform}`);
+    if (modalDot) modalDot.classList.toggle("connected", isAuth);
+    const menuDot = el(`auth-menu-dot-${platform}`);
+    if (menuDot) menuDot.classList.toggle("connected", isAuth);
+    const menuStatus = el(`auth-menu-status-${platform}`);
+    if (menuStatus) {
+      if (isAuth) {
+        menuStatus.textContent = st.username
+          ? `@${st.username}`
+          : resolving
+            ? "Checking account…"
+            : "Session saved";
+      } else {
+        menuStatus.textContent = "Not connected";
+      }
+    }
+    const menuAction = el(`auth-menu-action-${platform}`);
+    if (menuAction) menuAction.textContent = isAuth ? "Manage" : "Connect";
+  };
+
+  updatePlatformIndicators("instagram", ig, igAuth, state.resolvingAccounts.instagram);
+  updatePlatformIndicators("x", x, xAuth, state.resolvingAccounts.x);
 
   if (igAuth && xAuth) {
-    const igPart = ig.username ? `IG @${ig.username}` : "IG";
-    const xPart = x.username ? `X @${x.username}` : "X";
-    setStatusPill("ok", `${igPart} · ${xPart}`);
+    setStatusPill("ok", "2 Connected");
     openBtn.textContent = "Account";
   } else if (igAuth) {
     const pillLabel = ig.username
       ? `Connected (@${ig.username})`
       : state.resolvingAccounts.instagram
         ? "Checking account…"
-        : "Session Saved";
+        : "Connected (IG)";
     setStatusPill("ok", pillLabel);
     openBtn.textContent = "Account";
   } else if (xAuth) {
@@ -293,7 +310,7 @@ function renderHeaderAuthPill() {
       ? `Connected (X @${x.username})`
       : state.resolvingAccounts.x
         ? "Checking X account…"
-        : "X Session Saved";
+        : "Connected (X)";
     setStatusPill("ok", pillLabel);
     openBtn.textContent = "Account";
   } else {
@@ -1944,18 +1961,64 @@ async function init() {
     btn.addEventListener("click", () => selectAuthPlatform(btn.dataset.authPlatform));
   });
 
-  el("open-auth-btn").addEventListener("click", () => {
+  const closeAuthMenu = () => {
+    const menu = el("auth-menu");
+    const trigger = el("auth-pill");
+    if (menu) menu.classList.add("hidden");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  };
+
+  const openAuthModalForPlatform = (platform = null) => {
+    closeAuthMenu();
     closeAboutModal(false);
     hideBanner(el("auth-feedback"));
     hidePermissionActions();
-    const currentURL = el("url-input")?.value || "";
-    if (/(?:x\.com|twitter\.com)/i.test(currentURL)) {
-      state.authPlatform = "x";
+    if (platform === "instagram" || platform === "x") {
+      state.authPlatform = platform;
+    } else {
+      const currentURL = el("url-input")?.value || "";
+      if (/(?:x\.com|twitter\.com)/i.test(currentURL)) {
+        state.authPlatform = "x";
+      }
     }
     applyAuthPlatformCopy(state.authPlatform);
     el("auth-modal").classList.remove("hidden");
     refreshSession(false);
-  });
+  };
+
+  const authPill = el("auth-pill");
+  const authMenu = el("auth-menu");
+  const authMenuWrap = el("auth-menu-wrap");
+  if (authPill && authMenu) {
+    authPill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = authMenu.classList.contains("hidden");
+      if (willOpen) {
+        const themeMenu = el("theme-menu");
+        const themeTrigger = el("theme-trigger");
+        if (themeMenu) themeMenu.classList.add("hidden");
+        if (themeTrigger) themeTrigger.setAttribute("aria-expanded", "false");
+        authMenu.classList.remove("hidden");
+        authPill.setAttribute("aria-expanded", "true");
+      } else {
+        closeAuthMenu();
+      }
+    });
+
+    authMenu.querySelectorAll(".auth-menu-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        openAuthModalForPlatform(item.dataset.authMenuPlatform);
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (authMenuWrap && !authMenuWrap.contains(e.target)) {
+        closeAuthMenu();
+      }
+    });
+  }
+
+  el("open-auth-btn").addEventListener("click", () => openAuthModalForPlatform());
 
   el("close-auth-btn").addEventListener("click", closeAuthModal);
   el("auth-modal").addEventListener("click", (e) => {
@@ -1964,6 +2027,7 @@ async function init() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeAuthMenu();
       if (aboutModal && !aboutModal.classList.contains("hidden")) closeAboutModal(true);
       if (!el("auth-modal").classList.contains("hidden")) closeAuthModal();
       closeGiveawayModal();
