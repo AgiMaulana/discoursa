@@ -10,6 +10,9 @@ type ScraperError struct {
 
 func (e *ScraperError) Error() string {
 	if e.Err != nil {
+		if e.Msg == "" || e.Msg == e.Err.Error() {
+			return e.Err.Error()
+		}
 		return fmt.Sprintf("%s: %v", e.Msg, e.Err)
 	}
 	return e.Msg

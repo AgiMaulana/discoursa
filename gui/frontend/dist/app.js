@@ -114,6 +114,57 @@ function applySourceUI(platform) {
     hint.textContent = meta.hint;
   }
 }
+
+function detectPlatformFromURL(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  let candidate = val;
+  if (!candidate.includes("://")) {
+    const lower = candidate.toLowerCase();
+    const knownPrefixes = [
+      "instagram.com/", "www.instagram.com/", "m.instagram.com/", "instagr.am/",
+      "threads.net/", "www.threads.net/", "threads.com/", "www.threads.com/",
+      "x.com/", "www.x.com/", "mobile.x.com/", "twitter.com/", "www.twitter.com/", "mobile.twitter.com/",
+      "youtube.com/", "www.youtube.com/", "m.youtube.com/", "youtu.be/", "www.youtu.be/", "music.youtube.com/",
+      "tiktok.com/", "www.tiktok.com/", "m.tiktok.com/", "vm.tiktok.com/", "vt.tiktok.com/",
+    ];
+    if (!knownPrefixes.some((p) => lower.startsWith(p))) {
+      return "";
+    }
+    candidate = "https://" + candidate;
+  }
+  try {
+    const host = new URL(candidate).hostname.toLowerCase();
+    if (host === "instagram.com" || host === "www.instagram.com" || host === "m.instagram.com" || host === "instagr.am") {
+      return "instagram";
+    }
+    if (host === "threads.net" || host === "www.threads.net" || host === "threads.com" || host === "www.threads.com") {
+      return "threads";
+    }
+    if (host === "x.com" || host === "www.x.com" || host === "mobile.x.com" || host === "twitter.com" || host === "www.twitter.com" || host === "mobile.twitter.com") {
+      return "x";
+    }
+    if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com" || host === "youtu.be" || host === "www.youtu.be" || host === "music.youtube.com") {
+      return "youtube";
+    }
+    if (host === "tiktok.com" || host === "www.tiktok.com" || host === "m.tiktok.com" || host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+      return "tiktok";
+    }
+  } catch (_) {}
+  return "";
+}
+
+function setActiveSource(platform) {
+  const next = SOURCE_META[platform] ? platform : "auto";
+  state.platform = next;
+  const sourceGroup = el("source-group");
+  if (sourceGroup) {
+    sourceGroup.querySelectorAll(".seg-btn").forEach((b) => {
+      b.classList.toggle("active", (b.dataset.platform || "auto") === next);
+    });
+  }
+  applySourceUI(next);
+}
 let aiInsightsAPI = null;
 let audienceAPI = null;
 let importAPI = null;
@@ -492,7 +543,7 @@ export function renderCommentsTable() {
         <td colspan="5">
           <div class="empty-inline">
             <strong>No campaign comments collected yet</strong>
-            <p>Paste any Instagram post or Reel URL above and click <strong>Collect Comments</strong> to populate this sheet and export Excel or CSV reports.</p>
+            <p>Paste any Instagram, Threads, X, YouTube, or TikTok URL above and click <strong>Collect Comments</strong> to populate this sheet and export Excel or CSV reports.</p>
           </div>
         </td>
       </tr>`;
@@ -573,7 +624,7 @@ export function renderCommentsTable() {
             <button type="button" class="icon-action-btn quote-card-btn" data-idx="${idx}" title="Create slide-ready quote card">
               ${ICONS.quoteCard}
             </button>
-            ${c.post_url ? `<button type="button" class="icon-action-btn open-post-btn" data-url="${escapeHTML(c.post_url)}" title="Open Instagram post in browser">${ICONS.external}</button>` : ""}
+            ${c.post_url ? `<button type="button" class="icon-action-btn open-post-btn" data-url="${escapeHTML(c.post_url)}" title="Open post in browser">${ICONS.external}</button>` : ""}
             <button type="button" class="copy-btn" data-idx="${idx}" title="Copy handle and comment">
               ${ICONS.copy}
               <span>Copy</span>
@@ -642,7 +693,7 @@ export function renderCommentsTable() {
   });
 }
 
-function setScrapingUI(active) {
+function setScrapingUI(active, platform = "") {
   state.scraping = active;
   const scrapeBtn = el("scrape-btn");
   scrapeBtn.disabled = active;
@@ -660,7 +711,11 @@ function setScrapingUI(active) {
   el("progress-wrap").classList.toggle("hidden", !active);
   if (active) {
     el("progress-bar").style.width = "10%";
-    el("progress-label").textContent = "Connecting to Instagram...";
+    const targetPlatform =
+      platform ||
+      (state.batchMode ? "auto" : detectPlatformFromURL(el("post-url")?.value || "") || state.platform);
+    const platName = targetPlatform && targetPlatform !== "auto" ? sourceMeta(targetPlatform).name : "";
+    el("progress-label").textContent = platName ? `Connecting to ${platName}...` : "Connecting...";
   }
 }
 
@@ -1324,27 +1379,45 @@ async function init() {
 
   // URL offline validation
   let validateTimer;
-  el("post-url").addEventListener("input", (e) => {
-    clearTimeout(validateTimer);
-    const val = e.target.value.trim();
+  const runURLValidation = async (val) => {
     const hint = el("url-hint");
     if (!val) {
       hint.className = "url-hint";
       hint.textContent = sourceMeta(state.platform).hint;
       return;
     }
-    validateTimer = setTimeout(async () => {
-      const b = app();
-      if (!b) return;
-      const res = await b.ValidatePostURL(val);
-      if (res.valid) {
-        const platLabel = sourceMeta(res.platform).name;
-        hint.className = "url-hint ok";
-        hint.textContent = `Valid ${platLabel} target · ID ${res.shortcode}`;
-      } else {
-        hint.className = "url-hint err";
-        hint.textContent = res.error || "Invalid URL or post ID";
-      }
+    const b = app();
+    if (!b) return;
+    const platArg = state.platform === "auto" ? "" : state.platform;
+    const res =
+      typeof b.ValidatePostURLForPlatform === "function"
+        ? await b.ValidatePostURLForPlatform(val, platArg)
+        : await b.ValidatePostURL(val);
+    if (res.valid) {
+      const platLabel = sourceMeta(res.platform).name;
+      hint.className = "url-hint ok";
+      hint.textContent = `Valid ${platLabel} target · ID ${res.shortcode}`;
+    } else {
+      hint.className = "url-hint err";
+      hint.textContent = res.error || "Invalid URL or post ID";
+    }
+  };
+
+  el("post-url").addEventListener("input", (e) => {
+    clearTimeout(validateTimer);
+    const val = e.target.value.trim();
+    const detected = detectPlatformFromURL(val);
+    if (detected && state.platform !== "auto" && state.platform !== detected) {
+      setActiveSource(detected);
+    }
+    if (!val) {
+      const hint = el("url-hint");
+      hint.className = "url-hint";
+      hint.textContent = sourceMeta(state.platform).hint;
+      return;
+    }
+    validateTimer = setTimeout(() => {
+      runURLValidation(val);
     }, 180);
   });
 
@@ -1353,10 +1426,12 @@ async function init() {
     sourceGroup.addEventListener("click", (e) => {
       const btn = e.target.closest(".seg-btn");
       if (!btn) return;
-      sourceGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.platform = btn.dataset.platform || "auto";
-      applySourceUI(state.platform);
+      setActiveSource(btn.dataset.platform || "auto");
+      const currentVal = el("post-url")?.value?.trim() || "";
+      if (currentVal) {
+        clearTimeout(validateTimer);
+        runURLValidation(currentVal);
+      }
     });
   }
 
@@ -1404,6 +1479,11 @@ async function init() {
       return;
     }
 
+    const detected = detectPlatformFromURL(postURL);
+    if (detected && state.platform !== "auto" && state.platform !== detected) {
+      setActiveSource(detected);
+    }
+
     setScrapingUI(true);
     try {
       const res = await b.StartScrape({
@@ -1440,7 +1520,7 @@ async function init() {
     hideBanner(el("error-banner"));
     const urls = parseBatchLines(el("batch-urls")?.value || "");
     if (urls.length === 0) {
-      showBanner(el("error-banner"), "error", "Paste at least one Instagram post or Reel URL in the campaign queue.");
+      showBanner(el("error-banner"), "error", "Paste at least one supported post or video URL in the campaign queue.");
       el("batch-urls")?.focus();
       return;
     }

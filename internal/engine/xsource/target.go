@@ -16,8 +16,8 @@ var (
 		"www.twitter.com":    {},
 		"mobile.twitter.com": {},
 	}
-	statusPathRe = regexp.MustCompile(`^/([A-Za-z0-9_]{1,30})/status/(\d{5,25})(?:/.*)?$`)
-	iWebPathRe   = regexp.MustCompile(`^/i/(?:web/)?status/(\d{5,25})(?:/.*)?$`)
+	statusPathRe = regexp.MustCompile(`^/([A-Za-z0-9_]{1,30})/status(?:es)?/(\d{5,25})(?:/.*)?$`)
+	iWebPathRe   = regexp.MustCompile(`^/i/(?:web/)?status(?:es)?/(\d{5,25})(?:/.*)?$`)
 	bareIDRe     = regexp.MustCompile(`^\d{10,25}$`)
 )
 

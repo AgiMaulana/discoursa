@@ -470,9 +470,16 @@ func (a *App) ResetLoginState() (SessionStatus, error) {
 	return a.GetSessionStatus(false), nil
 }
 
-// ValidatePostURL checks whether the user's pasted URL or ID is valid offline.
+// ValidatePostURL checks whether the user's pasted URL or ID is valid offline using auto-detection.
 func (a *App) ValidatePostURL(raw string) URLValidation {
-	target, err := engine.ParseTarget(raw, models.PlatformAuto)
+	return a.ValidatePostURLForPlatform(raw, "")
+}
+
+// ValidatePostURLForPlatform checks whether raw is a valid target for the selected platform
+// (or auto-detects when platform is empty or "auto").
+func (a *App) ValidatePostURLForPlatform(raw, platform string) URLValidation {
+	p := engine.NormalizePlatform(platform)
+	target, err := engine.ParseTarget(raw, p)
 	if err != nil {
 		return URLValidation{Valid: false, Error: err.Error()}
 	}
@@ -501,7 +508,16 @@ func (a *App) SelectOutputFolder() (string, error) {
 
 // StartScrape runs the scraper and exports results to the requested formats.
 func (a *App) StartScrape(req ScrapeRequest) (*ScrapeResponse, error) {
-	target, err := engine.ParseTarget(req.PostURL, models.Platform(strings.ToLower(strings.TrimSpace(req.Platform))))
+	reqPlatform := engine.NormalizePlatform(req.Platform)
+	target, err := engine.ParseTarget(req.PostURL, reqPlatform)
+	if err != nil && reqPlatform != models.PlatformAuto {
+		// If the user pasted a full URL belonging to another supported platform while
+		// a different source tab was selected, auto-resolve by host instead of failing.
+		if autoTarget, autoErr := engine.ParseTarget(req.PostURL, models.PlatformAuto); autoErr == nil && autoTarget.Platform != reqPlatform {
+			target = autoTarget
+			err = nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -574,6 +590,8 @@ func (a *App) StartScrape(req ScrapeRequest) (*ScrapeResponse, error) {
 		prefix = "x"
 	case models.PlatformTikTok:
 		prefix = "tt"
+	case models.PlatformThreads:
+		prefix = "threads"
 	}
 	timestamp := time.Now().Format("20060102_150405")
 	basePath := filepath.Join(outputDir, fmt.Sprintf("%s_%s_%s", prefix, target.ID, timestamp))
@@ -628,7 +646,7 @@ func (a *App) ValidateBatchURLs(raw string) BatchURLValidation {
 // StartBatchScrape sequentially scrapes multiple posts into a unified Campaign Workbook.
 func (a *App) StartBatchScrape(req BatchScrapeRequest) (*BatchScrapeResponse, error) {
 	if len(req.PostURLs) == 0 {
-		return nil, errors.New("paste at least one Instagram post or Reel URL")
+		return nil, errors.New("paste at least one supported post or video URL")
 	}
 
 	var formats []models.ExportFormat
