@@ -253,6 +253,53 @@ func (s *Store) DeleteWorkspace(id string) error {
 	return err
 }
 
+// ClearWorkspaceData deletes all fetched snapshots, comments, inbox items, campaigns,
+// reports, and derived analytics for workspaceID while preserving the workspace itself
+// and its AI/privacy policy, brand profile, terminology, templates, and watch rules.
+func (s *Store) ClearWorkspaceData(workspaceID string) error {
+	ws := effectiveWorkspaceID(workspaceID)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	tables := []string{
+		"inbox_items",
+		"inbox_import_batches",
+		"classification_adjustments",
+		"daily_briefs",
+		"kol_shortlist",
+		"ugc_assets",
+		"experiments",
+		"editorial_calendar",
+		"comparison_configs",
+		"alerts",
+		"watch_runs",
+		"saved_reports",
+		"triage",
+		"product_feedback",
+		"leads",
+		"library_items",
+		"content_artifacts",
+		"annotations",
+		"business_metrics",
+		"datasets",
+		"comments",
+		"snapshots",
+		"campaign_posts",
+		"creators",
+		"posts",
+		"campaigns",
+	}
+	for _, tbl := range tables {
+		if _, err := tx.Exec(`DELETE FROM `+tbl+` WHERE workspace_id = ?`, ws); err != nil {
+			return fmt.Errorf("clear %s: %w", tbl, err)
+		}
+	}
+	return tx.Commit()
+}
+
 // --- Campaigns ---
 
 func (s *Store) ListCampaigns(workspaceID string, includeArchived bool) ([]Campaign, error) {
@@ -826,6 +873,19 @@ func (s *Store) FindSnapshotByFingerprint(workspaceID, fingerprint string) (*Sna
 
 func (s *Store) DeleteSnapshot(workspaceID, snapshotID string) error {
 	_, err := s.db.Exec(`DELETE FROM snapshots WHERE workspace_id = ? AND id = ?`, effectiveWorkspaceID(workspaceID), snapshotID)
+	return err
+}
+
+func (s *Store) DeleteSnapshotByLegacyHistoryID(workspaceID, legacyHistoryID string) error {
+	id := strings.TrimSpace(legacyHistoryID)
+	if id == "" {
+		return nil
+	}
+	_, err := s.db.Exec(
+		`DELETE FROM snapshots WHERE workspace_id = ? AND legacy_history_id = ?`,
+		effectiveWorkspaceID(workspaceID),
+		id,
+	)
 	return err
 }
 

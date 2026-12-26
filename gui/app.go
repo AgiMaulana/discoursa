@@ -831,8 +831,11 @@ func (a *App) LoadHistorySnapshot(id string) (*history.Snapshot, error) {
 	return a.store().LoadSnapshot(id)
 }
 
-// DeleteHistoryEntry deletes a snapshot from local history.
+// DeleteHistoryEntry deletes a snapshot from local history and any linked snapshot in the active workspace.
 func (a *App) DeleteHistoryEntry(id string) error {
+	if st, err := a.toolkitStore(); err == nil && st != nil {
+		_ = st.DeleteSnapshotByLegacyHistoryID(a.currentWorkspaceID(), id)
+	}
 	return a.store().DeleteEntry(id)
 }
 

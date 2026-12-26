@@ -175,6 +175,29 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
     }
   });
 
+  el("set-ws-clear-btn")?.addEventListener("click", async () => {
+    const b = app();
+    if (!b || typeof b.ClearActiveWorkspaceData !== "function") return;
+    if (
+      typeof window.confirm === "function" &&
+      !window.confirm(
+        "Clear all fetched snapshots, comments, inbox items, campaigns, and analytics in the active workspace?\n\nYour workspace, login sessions, AI policy, and templates will be kept."
+      )
+    ) {
+      return;
+    }
+    hideBanner(fb());
+    try {
+      await b.ClearActiveWorkspaceData();
+      const active = await b.GetActiveWorkspace();
+      await refreshAll();
+      if (typeof onWorkspaceChanged === "function") onWorkspaceChanged(active);
+      showBanner(fb(), "ok", "Active workspace data and analytics cleared.");
+    } catch (err) {
+      showBanner(fb(), "error", String(err));
+    }
+  });
+
   el("set-pol-save-btn")?.addEventListener("click", async () => {
     const b = app();
     if (!b) return;
