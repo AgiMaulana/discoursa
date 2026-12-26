@@ -17,8 +17,33 @@ func TestValidatePostURL(t *testing.T) {
 	app := NewApp()
 
 	ok := app.ValidatePostURL("https://www.instagram.com/reel/CBHH2KjI6BW/")
-	if !ok.Valid || ok.Shortcode != "CBHH2KjI6BW" {
-		t.Fatalf("expected valid URL, got %+v", ok)
+	if !ok.Valid || ok.Platform != "instagram" || ok.Shortcode != "CBHH2KjI6BW" {
+		t.Fatalf("expected valid Instagram URL, got %+v", ok)
+	}
+
+	th := app.ValidatePostURL("https://www.threads.com/@agimaulana.xyz/post/DhXc7tbEfZ6")
+	if !th.Valid || th.Platform != "threads" || th.Shortcode != "DhXc7tbEfZ6" {
+		t.Fatalf("expected valid Threads URL, got %+v", th)
+	}
+
+	thBare := app.ValidatePostURLForPlatform("DhXc7tbEfZ6", "threads")
+	if !thBare.Valid || thBare.Platform != "threads" || thBare.Shortcode != "DhXc7tbEfZ6" {
+		t.Fatalf("expected valid bare Threads code with explicit platform, got %+v", thBare)
+	}
+
+	yt := app.ValidatePostURL("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+	if !yt.Valid || yt.Platform != "youtube" || yt.Shortcode != "dQw4w9WgXcQ" {
+		t.Fatalf("expected valid YouTube URL, got %+v", yt)
+	}
+
+	x := app.ValidatePostURL("https://x.com/golang/status/1845678901234567890")
+	if !x.Valid || x.Platform != "x" || x.Shortcode != "1845678901234567890" {
+		t.Fatalf("expected valid X URL, got %+v", x)
+	}
+
+	tt := app.ValidatePostURL("https://www.tiktok.com/@tiktok/video/7106594312292453675")
+	if !tt.Valid || tt.Platform != "tiktok" || tt.Shortcode != "7106594312292453675" {
+		t.Fatalf("expected valid TikTok URL, got %+v", tt)
 	}
 
 	bad := app.ValidatePostURL("https://example.com/nope")

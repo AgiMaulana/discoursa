@@ -175,3 +175,45 @@ func TestThreadsAPIEnginePaginationAndReplies(t *testing.T) {
 		t.Errorf("expected Metadata().Platform=threads, got %q", res.Metadata().Platform)
 	}
 }
+
+func TestParseThreadsHTMLDirectRepliesAndSkipsRelatedPosts(t *testing.T) {
+	target, err := NormalizeThreadsTarget("https://www.threads.com/@agimaulana.xyz/post/DhXc7tbEfZ6")
+	if err != nil {
+		t.Fatalf("NormalizeThreadsTarget: %v", err)
+	}
+
+	html := `<!DOCTYPE html><html><body>
+	<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"require":[["RelayPrefetchedStreamCache","next",[],["adp_BarcelonaPostPageTargetQueryRelayPreloader_1",{"__bbox":{"result":{"data":{"media":{"pk":"4059840837621773946","code":"DhXc7tbEfZ6","taken_at":1798190763,"like_count":5,"caption":{"text":"Root post caption"},"user":{"pk":"63121784049","username":"agimaulana.xyz","full_name":"Agi Maulana","is_verified":false},"text_post_app_info":{"direct_reply_count":3}}}}}}]]]}}]]]}</script>
+	<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"require":[["RelayPrefetchedStreamCache","next",[],["adp_RelatedPosts",{"__bbox":{"result":{"data":{"relatedPosts":{"threads":[{"thread_items":[{"post":{"pk":"999999","code":"OtherPost1","caption":{"text":"Unrelated recommended post"},"user":{"pk":"88","username":"stranger"}}}]}]}}}}}]]]}}]]]}</script>
+	<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"require":[["RelayPrefetchedStreamCache","next",[],["adp_BarcelonaPostPageDownwardQueryRelayPreloader_1",{"__bbox":{"result":{"data":{"media":{"text_post_app_info":{"direct_replies":{"page_info":{"end_cursor":null,"has_next_page":false},"edges":[{"node":{"posts":{"edges":[{"node":{"pk":"1001","code":"Rep1Code","taken_at":1798200000,"like_count":2,"caption":{"text":"First direct reply"},"user":{"pk":"11","username":"alice","full_name":"Alice"},"text_post_app_info":{"direct_reply_count":1}}},{"node":{"pk":"1002","code":"Rep2Code","taken_at":1798200100,"like_count":1,"caption":{"text":"Nested child reply"},"user":{"pk":"12","username":"bob","full_name":"Bob"},"text_post_app_info":{"direct_reply_count":0}}}]}}},{"node":{"posts":{"edges":[{"node":{"pk":"1003","code":"Rep3Code","taken_at":1798200200,"like_count":0,"caption":{"text":"Second direct reply"},"user":{"pk":"13","username":"carol","full_name":"Carol"},"text_post_app_info":{"direct_reply_count":0}}}]}}}]}}}}}}}]]]}}]]]}</script>
+	</body></html>`
+
+	page, pm := ParseThreadsHTML(html, target, true)
+	if len(page.Comments) != 3 {
+		t.Fatalf("got %d comments, want 3: %+v", len(page.Comments), page.Comments)
+	}
+	if page.Comments[0].Username != "alice" || page.Comments[0].IsReply {
+		t.Errorf("unexpected first comment: %+v", page.Comments[0])
+	}
+	if page.Comments[1].Username != "bob" || !page.Comments[1].IsReply || page.Comments[1].ParentID != "1001" {
+		t.Errorf("unexpected nested reply: %+v", page.Comments[1])
+	}
+	if page.Comments[2].Username != "carol" || page.Comments[2].IsReply {
+		t.Errorf("unexpected third comment: %+v", page.Comments[2])
+	}
+	if pm == nil || pm.AuthorHandle != "agimaulana.xyz" || pm.Caption != "Root post caption" || pm.LikeCount == nil || *pm.LikeCount != 5 {
+		t.Errorf("unexpected post metadata: %+v", pm)
+	}
+	if page.TotalCount == nil || *page.TotalCount != 3 {
+		t.Errorf("expected TotalCount=3, got %v", page.TotalCount)
+	}
+	if page.HasNextPage {
+		t.Errorf("expected HasNextPage=false")
+	}
+
+	// Verify includeNested=false excludes child replies
+	pageNoNested, _ := ParseThreadsHTML(html, target, false)
+	if len(pageNoNested.Comments) != 2 {
+		t.Fatalf("got %d top-level comments, want 2", len(pageNoNested.Comments))
+	}
+}

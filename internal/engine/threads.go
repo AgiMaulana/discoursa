@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -38,9 +39,10 @@ var (
 		"threads.com":     {},
 		"www.threads.com": {},
 	}
-	threadsUserPostRe = regexp.MustCompile(`^/@([^/]+)/post/([A-Za-z0-9_-]{5,})/?$`)
-	threadsShortRe    = regexp.MustCompile(`^/t/([A-Za-z0-9_-]{5,})/?$`)
-	threadsCodeRe     = regexp.MustCompile(`^[A-Za-z0-9_-]{5,45}$`)
+	threadsUserPostRe   = regexp.MustCompile(`^/@([^/]+)/post/([A-Za-z0-9_-]{5,})/?$`)
+	threadsShortRe      = regexp.MustCompile(`^/t/([A-Za-z0-9_-]{5,})/?$`)
+	threadsCodeRe       = regexp.MustCompile(`^[A-Za-z0-9_-]{5,45}$`)
+	threadsJSONScriptRe = regexp.MustCompile(`(?is)<script[^>]*type=["']application/json["'][^>]*>(.*?)</script>`)
 )
 
 // ThreadsSource implements Source for Meta's Threads platform (threads.net / threads.com).
@@ -113,16 +115,38 @@ func (s *ThreadsSource) Scrape(
 		return NewThreadsBrowserEngine(activeSession).Scrape(ctx, target, cfg, onProgress)
 	case models.EngineAuto:
 		res, err := NewThreadsAPIEngine(activeSession).Scrape(ctx, target, cfg, onProgress)
-		if err == nil {
+		if err == nil && res != nil && res.StopReason != "partial" {
 			return res, nil
 		}
-		fallbackWarning := fmt.Sprintf("Threads API engine failed (%v); fell back to browser interception.", err)
-		res, browserErr := NewThreadsBrowserEngine(activeSession).Scrape(ctx, target, cfg, onProgress)
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
+
+		var fallbackWarning string
+		if err != nil {
+			fallbackWarning = fmt.Sprintf("Threads API engine failed (%v); fell back to browser interception.", err)
+		} else if res != nil && res.StopReason == "partial" {
+			fallbackWarning = "Threads initial page had more replies; continuing with browser interception."
+		}
+
+		browserRes, browserErr := NewThreadsBrowserEngine(activeSession).Scrape(ctx, target, cfg, onProgress)
 		if browserErr != nil {
+			if res != nil && len(res.Comments) > 0 {
+				res.Warnings = append(res.Warnings, fmt.Sprintf("Browser pagination fallback failed (%v); returning initial page replies.", browserErr))
+				return res, nil
+			}
 			return nil, fmt.Errorf("threads auto engine failed (api: %v; browser: %v)", err, browserErr)
 		}
-		res.Warnings = append([]string{fallbackWarning}, res.Warnings...)
-		return res, nil
+		if res != nil && len(res.Comments) > len(browserRes.Comments) {
+			if fallbackWarning != "" {
+				res.Warnings = append([]string{fallbackWarning}, res.Warnings...)
+			}
+			return res, nil
+		}
+		if fallbackWarning != "" {
+			browserRes.Warnings = append([]string{fallbackWarning}, browserRes.Warnings...)
+		}
+		return browserRes, nil
 	default:
 		return nil, &ScraperError{Msg: fmt.Sprintf("unsupported engine %q", engineType)}
 	}
@@ -305,8 +329,8 @@ func (e *ThreadsAPIEngine) Scrape(
 	}
 
 	baseURL := e.BaseURL
-	if baseURL == "" {
-		baseURL = defaultThreadsAPIBaseURL
+	if baseURL == "" || baseURL == defaultThreadsAPIBaseURL {
+		return e.scrapeFromPageHTML(ctx, client, target, cfg, onProgress, startTime)
 	}
 	headers := e.buildHeaders(target.CanonicalURL)
 
@@ -404,6 +428,165 @@ func (e *ThreadsAPIEngine) Scrape(
 	}, nil
 }
 
+func (e *ThreadsAPIEngine) scrapeFromPageHTML(
+	ctx context.Context,
+	baseClient *http.Client,
+	target Target,
+	cfg models.ScrapeConfig,
+	onProgress models.ProgressFunc,
+	startTime time.Time,
+) (*models.ScrapeResult, error) {
+	pageClient := &http.Client{
+		Timeout:   baseClient.Timeout,
+		Transport: baseClient.Transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		},
+	}
+
+	pageURL := target.CanonicalURL
+	if pageURL == "" {
+		pageURL = target.OriginalURL
+	}
+
+	headers := make(http.Header)
+	headers.Set("User-Agent", session.DefaultUserAgent)
+	headers.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	headers.Set("Accept-Language", "en-US,en;q=0.9")
+	headers.Set("Sec-Fetch-Mode", "navigate")
+	headers.Set("Sec-Fetch-Dest", "document")
+	if cookieHeader := e.Session.CookieHeader(); cookieHeader != "" {
+		headers.Set("Cookie", cookieHeader)
+	}
+
+	maxRetries := cfg.MaxRetries
+	if maxRetries < 0 {
+		maxRetries = 0
+	}
+
+	var bodyBytes []byte
+	var lastErr error
+	for attempt := 0; attempt <= maxRetries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
+		if err != nil {
+			return nil, &ScraperError{Msg: "build Threads page request", Err: err}
+		}
+		req.Header = headers.Clone()
+
+		resp, err := pageClient.Do(req)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			lastErr = err
+			if attempt < maxRetries {
+				if err := backoff(ctx, attempt, 0); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			return nil, &ScraperError{Msg: "network error requesting Threads page", Err: err}
+		}
+
+		b, readErr := io.ReadAll(io.LimitReader(resp.Body, 20<<20))
+		resp.Body.Close()
+
+		if resp.StatusCode == http.StatusTooManyRequests {
+			if attempt < maxRetries {
+				retryAfter := parseRetryAfter(resp.Header.Get("Retry-After"))
+				if err := backoff(ctx, attempt, retryAfter); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			return nil, &RateLimitError{
+				Msg: "Threads rate-limited requests (HTTP 429). Wait a few minutes or increase --delay-min / --delay-max.",
+			}
+		}
+		if resp.StatusCode >= 500 {
+			if attempt < maxRetries {
+				if err := backoff(ctx, attempt, 0); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			return nil, &ScraperError{Msg: fmt.Sprintf("Threads server error (HTTP %d)", resp.StatusCode)}
+		}
+		if resp.StatusCode != http.StatusOK {
+			return nil, &ScraperError{Msg: fmt.Sprintf("unexpected HTTP %d from Threads page", resp.StatusCode)}
+		}
+		if readErr != nil {
+			return nil, &ScraperError{Msg: "read Threads page body", Err: readErr}
+		}
+
+		bodyBytes = b
+		lastErr = nil
+		break
+	}
+	if lastErr != nil {
+		return nil, &ScraperError{Msg: fmt.Sprintf("Threads page request failed after %d retries", maxRetries), Err: lastErr}
+	}
+
+	page, postMeta := ParseThreadsHTML(string(bodyBytes), target, cfg.IncludeReplies)
+	if postMeta == nil {
+		postMeta = &models.PostMetadata{
+			Shortcode:       target.ID,
+			MediaID:         target.MediaID,
+			OriginalURL:     target.OriginalURL,
+			Format:          target.Format,
+			CollectedAt:     time.Now().UTC().Format(time.RFC3339),
+			Source:          "api",
+			FieldProvenance: map[string]string{},
+		}
+	}
+
+	dedup := parser.NewDeduplicator()
+	dedup.AddMany(page.Comments)
+	comments := dedup.ToSlice(cfg.Limit)
+
+	if onProgress != nil {
+		tr := 0
+		if page.TotalCount != nil {
+			tr = *page.TotalCount
+		}
+		onProgress(models.ProgressEvent{
+			ScrapedCount:  len(comments),
+			TotalReported: tr,
+			Stage:         "replies",
+		})
+	}
+
+	stopReason := "completed"
+	if cfg.Limit > 0 && len(comments) >= cfg.Limit {
+		stopReason = "limit_reached"
+	} else if page.HasNextPage {
+		stopReason = "partial"
+	}
+
+	return &models.ScrapeResult{
+		Platform:           string(models.PlatformThreads),
+		PostURL:            target.CanonicalURL,
+		OriginalURL:        target.OriginalURL,
+		Shortcode:          target.ID,
+		MediaID:            target.MediaID,
+		EngineUsed:         string(models.EngineAPI),
+		RequestLimit:       cfg.Limit,
+		IncludeReplies:     cfg.IncludeReplies,
+		StopReason:         stopReason,
+		Comments:           comments,
+		TotalReportedCount: page.TotalCount,
+		ElapsedSeconds:     time.Since(startTime).Seconds(),
+		PostMetadata:       postMeta,
+	}, nil
+}
+
 func (e *ThreadsAPIEngine) requestJSON(
 	ctx context.Context,
 	client *http.Client,
@@ -452,7 +635,7 @@ func (e *ThreadsAPIEngine) requestJSON(
 				loc = "login"
 			}
 			return nil, &AuthenticationError{
-				Msg: fmt.Sprintf("Threads redirected to %q. Run `ig-scraper login` or use `--engine browser`.", loc),
+				Msg: fmt.Sprintf("Threads redirected to %q. Run `discoursa login` or use `--engine browser`.", loc),
 			}
 		}
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
@@ -684,6 +867,47 @@ func (e *ThreadsBrowserEngine) Scrape(
 		return nil, err
 	}
 
+	// Extract SSR preloaded Relay JSON scripts embedded in the initial HTML DOM.
+	if scripts, evalErr := chromedp.Run(browserCtx, chromedp.Evaluate[[]string](
+		`Array.from(document.querySelectorAll('script[type="application/json"]')).map(s => s.textContent || '')`,
+	)); evalErr == nil && len(scripts) > 0 {
+		for _, rawScript := range scripts {
+			if !strings.Contains(rawScript, "direct_replies") &&
+				!strings.Contains(rawScript, "reply_threads") &&
+				!strings.Contains(rawScript, "containing_thread") &&
+				(target.ID == "" || !strings.Contains(rawScript, target.ID)) {
+				continue
+			}
+			var payload map[string]any
+			if err := json.Unmarshal([]byte(rawScript), &payload); err != nil {
+				continue
+			}
+			page, pm := ParseThreadsPayload(payload, target, cfg.IncludeReplies)
+			mu.Lock()
+			if pm != nil {
+				postMeta = mergeThreadsPostMeta(postMeta, pm)
+			}
+			if page.TotalCount != nil && totalReported == nil {
+				v := *page.TotalCount
+				totalReported = &v
+			}
+			added := dedup.AddMany(page.Comments)
+			count := dedup.Len()
+			tr := 0
+			if totalReported != nil {
+				tr = *totalReported
+			}
+			mu.Unlock()
+			if added > 0 && onProgress != nil {
+				onProgress(models.ProgressEvent{
+					ScrapedCount:  count,
+					TotalReported: tr,
+					Stage:         "browser",
+				})
+			}
+		}
+	}
+
 	const maxStagnantRounds = 6
 	stagnant := 0
 	for stagnant < maxStagnantRounds {
@@ -766,7 +990,7 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 	dedup := parser.NewDeduplicator()
 	var postMeta *models.PostMetadata
 
-	// Search recursively for containing_thread / reply_threads / paging_tokens
+	// Search recursively for containing_thread / reply_threads / direct_replies / media / paging_tokens
 	var walk func(node any)
 	walk = func(node any) {
 		switch v := node.(type) {
@@ -782,6 +1006,67 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 					if page.TotalCount == nil && postMeta != nil && postMeta.CommentCount != nil {
 						c := *postMeta.CommentCount
 						page.TotalCount = &c
+					}
+				}
+			}
+
+			// Current Threads Relay schema: data.media for root post metadata
+			if media, ok := v["media"].(map[string]any); ok {
+				mediaCode := threadsAsString(media["code"])
+				mediaPK := threadsAsString(media["pk"])
+				isTargetMedia := (target.ID != "" && mediaCode == target.ID) ||
+					(target.MediaID != "" && mediaPK == target.MediaID)
+				if isTargetMedia || (postMeta == nil && media["caption"] != nil && media["user"] != nil) {
+					if pm := parseThreadsPostMeta(media, target); pm != nil {
+						postMeta = mergeThreadsPostMeta(postMeta, pm)
+						if page.TotalCount == nil && postMeta.CommentCount != nil {
+							c := *postMeta.CommentCount
+							page.TotalCount = &c
+						}
+					}
+				}
+			}
+
+			// Current Threads Relay schema: text_post_app_info.direct_replies.edges[*].node.posts.edges[*].node
+			if dr, ok := v["direct_replies"].(map[string]any); ok {
+				if pi, ok := dr["page_info"].(map[string]any); ok {
+					if hasNext, _ := pi["has_next_page"].(bool); hasNext {
+						page.HasNextPage = true
+					}
+					if endCur := threadsAsString(pi["end_cursor"]); endCur != "" && page.NextCursor == "" {
+						page.NextCursor = endCur
+					}
+				}
+				if edges, ok := dr["edges"].([]any); ok {
+					for _, edgeAny := range edges {
+						edgeMap, ok := edgeAny.(map[string]any)
+						if !ok {
+							continue
+						}
+						nodeMap, ok := edgeMap["node"].(map[string]any)
+						if !ok {
+							continue
+						}
+						posts := extractDirectReplyPosts(nodeMap)
+						if len(posts) == 0 {
+							continue
+						}
+						rootComment := parseThreadsItemAsComment(posts[0], target, "")
+						if rootComment == nil {
+							continue
+						}
+						if (target.ID != "" && threadsAsString(posts[0]["code"]) == target.ID) ||
+							(target.MediaID != "" && rootComment.ID == target.MediaID) {
+							continue
+						}
+						dedup.Add(*rootComment)
+						if includeNested && len(posts) > 1 {
+							for _, childItem := range posts[1:] {
+								if child := parseThreadsItemAsComment(childItem, target, rootComment.ID); child != nil {
+									dedup.Add(*child)
+								}
+							}
+						}
 					}
 				}
 			}
@@ -836,7 +1121,7 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 			}
 
 			for k, child := range v {
-				if k == "containing_thread" || k == "reply_threads" || k == "paging_tokens" {
+				if k == "containing_thread" || k == "reply_threads" || k == "direct_replies" || k == "paging_tokens" || k == "relatedPosts" || k == "related_posts" {
 					continue
 				}
 				switch child.(type) {
@@ -850,6 +1135,74 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 	walk(payload)
 	page.Comments = dedup.ToSlice(0)
 	return page, postMeta
+}
+
+// ParseThreadsHTML extracts replies and root post metadata from SSR <script type="application/json">
+// Relay preloader blocks embedded in a Threads post HTML page.
+func ParseThreadsHTML(html string, target Target, includeNested bool) (parser.ParsedPage, *models.PostMetadata) {
+	var merged parser.ParsedPage
+	dedup := parser.NewDeduplicator()
+	var postMeta *models.PostMetadata
+
+	matches := threadsJSONScriptRe.FindAllStringSubmatch(html, -1)
+	for _, m := range matches {
+		if len(m) < 2 {
+			continue
+		}
+		raw := strings.TrimSpace(m[1])
+		if raw == "" {
+			continue
+		}
+		if !strings.Contains(raw, "direct_replies") &&
+			!strings.Contains(raw, "reply_threads") &&
+			!strings.Contains(raw, "containing_thread") &&
+			(target.ID == "" || !strings.Contains(raw, target.ID)) {
+			continue
+		}
+		var payload map[string]any
+		if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+			continue
+		}
+		page, pm := ParseThreadsPayload(payload, target, includeNested)
+		if pm != nil {
+			postMeta = mergeThreadsPostMeta(postMeta, pm)
+		}
+		if page.TotalCount != nil && merged.TotalCount == nil {
+			v := *page.TotalCount
+			merged.TotalCount = &v
+		}
+		if page.HasNextPage {
+			merged.HasNextPage = true
+		}
+		if page.NextCursor != "" && merged.NextCursor == "" {
+			merged.NextCursor = page.NextCursor
+		}
+		dedup.AddMany(page.Comments)
+	}
+
+	merged.Comments = dedup.ToSlice(0)
+	return merged, postMeta
+}
+
+func extractDirectReplyPosts(node map[string]any) []map[string]any {
+	if postsMap, ok := node["posts"].(map[string]any); ok {
+		if edges, ok := postsMap["edges"].([]any); ok {
+			var out []map[string]any
+			for _, peAny := range edges {
+				peMap, ok := peAny.(map[string]any)
+				if !ok {
+					continue
+				}
+				if post, ok := peMap["node"].(map[string]any); ok && post != nil {
+					out = append(out, post)
+				}
+			}
+			if len(out) > 0 {
+				return out
+			}
+		}
+	}
+	return extractThreadItems(node)
 }
 
 func extractThreadItems(thread map[string]any) []map[string]any {

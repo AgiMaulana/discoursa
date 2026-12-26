@@ -101,6 +101,12 @@ func TestResolveSourceAndParseTarget(t *testing.T) {
 			wantTargetID: "C8AbCdEf123",
 		},
 		{
+			name:         "legacy twitter statuses path resolves to x",
+			rawURL:       "https://twitter.com/golang/statuses/1845678901234567890",
+			wantPlatform: models.PlatformX,
+			wantTargetID: "1845678901234567890",
+		},
+		{
 			name:     "unsupported explicit platform returns error",
 			platform: models.Platform("myspace"),
 			rawURL:   "https://myspace.com/post/1",
@@ -127,5 +133,16 @@ func TestResolveSourceAndParseTarget(t *testing.T) {
 				t.Fatalf("target.ID = %q, want %q", target.ID, tc.wantTargetID)
 			}
 		})
+	}
+}
+
+func TestScraperErrorDoesNotDuplicateMessage(t *testing.T) {
+	_, err := ParseTarget("https://www.threads.com/@user/post/DhXc7tbEfZ6", models.PlatformInstagram)
+	if err == nil {
+		t.Fatalf("expected error for mismatched host")
+	}
+	want := `unsupported host "www.threads.com": expected an instagram.com URL`
+	if err.Error() != want {
+		t.Fatalf("got error %q, want %q", err.Error(), want)
 	}
 }

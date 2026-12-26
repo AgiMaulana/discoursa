@@ -4,8 +4,9 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/AgiMaulana/discoursa/internal/engine"
+	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/monitor"
-	"github.com/AgiMaulana/discoursa/internal/shortcode"
 	"github.com/AgiMaulana/discoursa/internal/store"
 )
 
@@ -31,14 +32,18 @@ func (a *App) SaveWatchRule(w store.WatchRule) (*store.WatchRule, error) {
 		if raw == "" {
 			continue
 		}
-		if t, nerr := shortcode.Normalize(raw); nerr == nil {
-			cleaned = append(cleaned, t.Shortcode)
+		if t, nerr := engine.ParseTarget(raw, models.PlatformAuto); nerr == nil {
+			if t.Platform == models.PlatformInstagram {
+				cleaned = append(cleaned, t.ID)
+			} else {
+				cleaned = append(cleaned, t.CanonicalURL)
+			}
 		} else {
 			cleaned = append(cleaned, raw)
 		}
 	}
 	if len(cleaned) == 0 {
-		return nil, errors.New("provide at least one valid Instagram post/Reel URL or shortcode")
+		return nil, errors.New("provide at least one valid post/video URL or shortcode")
 	}
 	w.TargetShortcodes = cleaned
 	w.WorkspaceID = a.currentWorkspaceID()
