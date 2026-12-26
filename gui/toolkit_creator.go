@@ -2,10 +2,30 @@ package main
 
 import (
 	"github.com/AgiMaulana/discoursa/internal/analytics"
+	"github.com/AgiMaulana/discoursa/internal/intelligence"
 	"github.com/AgiMaulana/discoursa/internal/store"
 )
 
 // --- Creator Mode Bindings ---
+
+// RunCreatorIntelligence runs creator-focused intelligence lenses (Viewer Requests, Confusion, Debate Radar, Format Benchmarks).
+func (a *App) RunCreatorIntelligence(snapshotIDs []string) (intelligence.CreatorIntelligenceReport, error) {
+	st, err := a.toolkitStore()
+	if err != nil {
+		return intelligence.CreatorIntelligenceReport{}, err
+	}
+	wsID := a.currentWorkspaceID()
+	ids, err := a.resolveAllSnapshotIDs(st, wsID, snapshotIDs)
+	if err != nil {
+		return intelligence.CreatorIntelligenceReport{}, err
+	}
+	comments, _, err := st.LoadDeduplicatedComments(wsID, ids)
+	if err != nil {
+		return intelligence.CreatorIntelligenceReport{}, err
+	}
+	posts, _ := st.ListPosts(wsID)
+	return intelligence.AnalyzeCreatorIntelligence(comments, posts), nil
+}
 
 // GetCreatorEngagementReport computes conversation depth, imported Insights efficiency,
 // creator reply impact, and peak audience activity windows for the active workspace.

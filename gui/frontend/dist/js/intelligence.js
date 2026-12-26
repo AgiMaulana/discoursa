@@ -69,7 +69,7 @@ export function setupIntelligenceWorkspace() {
       btn.classList.toggle("active", act);
       btn.setAttribute("aria-selected", String(act));
     });
-    ["marketing", "trends", "personas", "indonesian"].forEach((name) => {
+    ["marketing", "creator", "trends", "personas", "indonesian"].forEach((name) => {
       el(`int-panel-${name}`)?.classList.toggle("hidden", name !== tab);
     });
   }
@@ -90,8 +90,9 @@ export function setupIntelligenceWorkspace() {
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const [mi, trends, personas, slangDict, idCal] = await Promise.all([
+      const [mi, creatorIntel, trends, personas, slangDict, idCal] = await Promise.all([
         b.RunMarketingIntelligence({ snapshot_ids: ids, target_messages: rawMsgs }),
+        typeof b.RunCreatorIntelligence === "function" ? b.RunCreatorIntelligence(ids) : Promise.resolve(null),
         b.RunTrendRadar(ids),
         b.BuildAudiencePersonas(ids),
         b.ListIndonesianSlangDictionary(),
@@ -99,12 +100,66 @@ export function setupIntelligenceWorkspace() {
       ]);
 
       renderMarketing(mi);
+      renderCreatorLens(creatorIntel);
       await updateScopeBanner(mi.scope);
       renderTrends(trends);
       renderPersonas(personas);
       renderIndonesian(mi.indonesian_signals, slangDict, idCal);
+      if (document.body.dataset.profileMode === "creator") {
+        switchSubTab("creator");
+      }
     } catch (err) {
       showBanner(fb(), "error", String(err));
+    }
+  }
+
+  function renderCreatorLens(ci) {
+    if (!ci) return;
+    if (el("int-creator-requests")) {
+      el("int-creator-requests").innerHTML = renderInsightCards(
+        ci.viewer_requests,
+        "No explicit Part 2, tutorial, gear, or topic requests detected yet."
+      );
+    }
+    if (el("int-creator-confusion")) {
+      el("int-creator-confusion").innerHTML = renderInsightCards(
+        ci.confusion_signals,
+        "No pacing, audio, or concept confusion signals detected."
+      );
+    }
+    const debBox = el("int-creator-debate");
+    if (debBox) {
+      const items = ci.debate_radar || [];
+      debBox.innerHTML = !items.length
+        ? `<p class="muted-text small">No posts analyzed yet.</p>`
+        : items
+            .map(
+              (d) => `<div class="ws-list-row" style="flex-direction:column;align-items:stretch;gap:4px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <strong>${escapeHTML(d.shortcode)}</strong>
+                  <span class="badge-chip ${d.classification === "Debate / Polarizing" ? "badge-crimson" : d.classification === "Wholesome / High Agreement" ? "badge-emerald" : ""}">${escapeHTML(d.classification)}</span>
+                </div>
+                <div class="muted-text small">${escapeHTML(d.summary)} (Unweighted: ${Number(d.unweighted_pos_pct || 0).toFixed(1)}% vs Like-weighted: ${Number(d.like_weighted_pos_pct || 0).toFixed(1)}%)</div>
+              </div>`
+            )
+            .join("");
+    }
+    const fmtBox = el("int-creator-formats");
+    if (fmtBox) {
+      const rows = ci.format_benchmarks || [];
+      fmtBox.innerHTML = !rows.length
+        ? `<p class="muted-text small">No format benchmarks available yet.</p>`
+        : rows
+            .map(
+              (r) => `<div class="ws-list-row">
+                <div>
+                  <span class="badge-chip">${escapeHTML(String(r.format || "post").toUpperCase())}</span>
+                  <strong>${formatNumber(r.post_count)} ${r.post_count === 1 ? "post" : "posts"}</strong>
+                  <div class="muted-text small">Avg ${Number(r.avg_comments_per_post || 0).toFixed(1)} comments/post &middot; ${Number(r.substantive_rate_pct || 0).toFixed(1)}% substantive &middot; ${Number(r.question_rate_pct || 0).toFixed(1)}% questions &middot; ${Number(r.avg_comment_likes || 0).toFixed(1)} avg likes</div>
+                </div>
+              </div>`
+            )
+            .join("");
     }
   }
 

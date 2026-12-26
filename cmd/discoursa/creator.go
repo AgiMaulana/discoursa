@@ -9,6 +9,7 @@ import (
 
 	"github.com/AgiMaulana/discoursa/internal/analytics"
 	"github.com/AgiMaulana/discoursa/internal/importer"
+	"github.com/AgiMaulana/discoursa/internal/intelligence"
 	"github.com/AgiMaulana/discoursa/internal/store"
 )
 
@@ -128,6 +129,51 @@ func buildCreatorCmd() *cobra.Command {
 	engCmd.Flags().StringVar(&engHandle, "handle", "", "Creator @handle override")
 	engCmd.Flags().BoolVar(&engJSON, "json", false, "Emit JSON output")
 
-	creatorCmd.AddCommand(importMetricsCmd, engCmd)
+	// discoursa creator intelligence
+	var intelJSON bool
+	intelCmd := &cobra.Command{
+		Use:   "intelligence",
+		Short: "Run Creator Intelligence lenses (Viewer Requests, Confusion Signals, Debate Radar, Format Benchmarks)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			st, err := store.Open(dbPath)
+			if err != nil {
+				return err
+			}
+			defer st.Close()
+			snaps, err := st.ListSnapshots(wsID, "")
+			if err != nil {
+				return err
+			}
+			snapIDs := make([]string, 0, len(snaps))
+			for _, s := range snaps {
+				snapIDs = append(snapIDs, s.ID)
+			}
+			comments, _, err := st.LoadDeduplicatedComments(wsID, snapIDs)
+			if err != nil {
+				return err
+			}
+			posts, _ := st.ListPosts(wsID)
+			rep := intelligence.AnalyzeCreatorIntelligence(comments, posts)
+			if intelJSON {
+				return json.NewEncoder(os.Stdout).Encode(rep)
+			}
+			fmt.Println(rep.CoverageNote)
+			fmt.Printf("Viewer Request Clusters: %d | Confusion Signals: %d | Debate Radar Posts: %d | Formats: %d\n",
+				len(rep.ViewerRequests), len(rep.ConfusionSignals), len(rep.DebateRadar), len(rep.FormatBenchmarks))
+			for _, r := range rep.ViewerRequests {
+				fmt.Printf("  [Request] %s: %d (%.1f%%)\n", r.Label, r.Count, r.SharePct)
+			}
+			for _, c := range rep.ConfusionSignals {
+				fmt.Printf("  [Confusion] %s: %d (%.1f%%)\n", c.Label, c.Count, c.SharePct)
+			}
+			for _, d := range rep.DebateRadar {
+				fmt.Printf("  [Radar] %s: %s — %s\n", d.Shortcode, d.Classification, d.Summary)
+			}
+			return nil
+		},
+	}
+	intelCmd.Flags().BoolVar(&intelJSON, "json", false, "Emit JSON output")
+
+	creatorCmd.AddCommand(importMetricsCmd, engCmd, intelCmd)
 	return creatorCmd
 }

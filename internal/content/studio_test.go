@@ -66,3 +66,26 @@ func TestContentStudioGapRepurposeCreativeLabFatigueAndUGC(t *testing.T) {
 		t.Fatalf("expected >=2 UGC testimonial candidates, got %+v", ugc)
 	}
 }
+
+func TestCreativeLabCreatorScoring(t *testing.T) {
+	posts := []store.Post{
+		{Shortcode: "TUT1", Caption: "How to shoot cinematic reels with natural light? Save this for later!", PublishedAt: "2026-12-20T10:00:00Z"},
+	}
+	comments := []models.Comment{
+		{ID: "1", PostShortcode: "TUT1", Username: "a", Text: "Love this tutorial! Super helpful and clear breakdown!", LikeCount: 15},
+		{ID: "2", PostShortcode: "TUT1", Username: "b", Text: "How did you meter the shadows without blowing out the highlights?", LikeCount: 12},
+	}
+	brandRep := EvaluateCreativePerformanceWithMode(posts, nil, comments, store.ProfileModeBrand)
+	creatorRep := EvaluateCreativePerformanceWithMode(posts, nil, comments, store.ProfileModeCreator)
+	if creatorRep.ScoringMode != store.ProfileModeCreator {
+		t.Fatalf("expected creator scoring mode, got %q", creatorRep.ScoringMode)
+	}
+	if len(creatorRep.HookComparison) == 0 || len(brandRep.HookComparison) == 0 {
+		t.Fatalf("expected hook comparison rows")
+	}
+	// With 0% buying intent but high substantive discussion, praise, and questions, creator score should exceed brand score
+	if creatorRep.HookComparison[0].PerformanceScore <= brandRep.HookComparison[0].PerformanceScore {
+		t.Fatalf("expected creator score (%.1f) > brand score (%.1f) for non-commercial high-engagement content",
+			creatorRep.HookComparison[0].PerformanceScore, brandRep.HookComparison[0].PerformanceScore)
+	}
+}
