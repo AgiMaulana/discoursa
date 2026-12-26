@@ -224,6 +224,84 @@ func (e *APIEngine) Scrape(
 			})
 		}
 
+		// Expand module-level ShowMore / ShowMoreThreads cursors for nested replies when IncludeReplies is enabled.
+		if cfg.IncludeReplies && len(page.ReplyCursors) > 0 && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
+			replyQueue := append([]string(nil), page.ReplyCursors...)
+			for len(replyQueue) > 0 {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if cfg.Limit > 0 && dedup.Len() >= cfg.Limit {
+					stopReason = "limit_reached"
+					break
+				}
+				rc := replyQueue[0]
+				replyQueue = replyQueue[1:]
+				if rc == "" {
+					continue
+				}
+				if _, seen := seenCursors[rc]; seen {
+					continue
+				}
+				seenCursors[rc] = struct{}{}
+
+				rVars := map[string]any{
+					"focalTweetId":                           target.TweetID,
+					"with_rux_injections":                    false,
+					"rankingMode":                            "Relevance",
+					"includePromotedContent":                 false,
+					"withCommunity":                          true,
+					"withQuickPromoteEligibilityTweetFields": true,
+					"withBirdwatchNotes":                     true,
+					"withVoice":                              true,
+					"cursor":                                 rc,
+				}
+				rVarsJSON, _ := json.Marshal(rVars)
+				rParams := url.Values{}
+				rParams.Set("variables", string(rVarsJSON))
+				rParams.Set("features", string(featuresJSON))
+				rParams.Set("fieldToggles", string(togglesJSON))
+				rEndpoint := fmt.Sprintf("%s/%s/TweetDetail?%s", baseURL, queryID, rParams.Encode())
+
+				rPayload, rErr := e.requestJSON(ctx, client, rEndpoint, headers, cfg)
+				if rErr != nil {
+					if errors.Is(rErr, context.Canceled) || errors.Is(rErr, context.DeadlineExceeded) {
+						return nil, rErr
+					}
+					warnings = append(warnings, fmt.Sprintf("Skipped nested reply thread cursor: %v", rErr))
+					continue
+				}
+				rPage := ParseTweetDetailPayload(rPayload, target.TweetID, target.CanonicalURL, "api")
+				rAdded := 0
+				for _, c := range rPage.Comments {
+					if dedup.Add(c) {
+						rAdded++
+					}
+				}
+				if rAdded > 0 {
+					for _, deeper := range rPage.ReplyCursors {
+						if _, seen := seenCursors[deeper]; !seen {
+							replyQueue = append(replyQueue, deeper)
+						}
+					}
+					if onProgress != nil {
+						tr := 0
+						if totalReported != nil {
+							tr = *totalReported
+						}
+						onProgress(models.ProgressEvent{
+							ScrapedCount:  dedup.Len(),
+							TotalReported: tr,
+							Stage:         "replies",
+						})
+					}
+				}
+				if err := sleepJitter(ctx, cfg.DelayMin, cfg.DelayMax); err != nil {
+					return nil, err
+				}
+			}
+		}
+
 		if cfg.Limit > 0 && dedup.Len() >= cfg.Limit {
 			stopReason = "limit_reached"
 			break

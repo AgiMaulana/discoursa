@@ -217,3 +217,100 @@ func TestParseThreadsHTMLDirectRepliesAndSkipsRelatedPosts(t *testing.T) {
 		t.Fatalf("got %d top-level comments, want 2", len(pageNoNested.Comments))
 	}
 }
+
+func TestThreadsAPIEngineExpandsTruncatedSubthreads(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		switch r.URL.Path {
+		case "/@agimaulana.xyz/post/DhXc7tbEfZ6":
+			// Root post has a direct reply (1001, Rep1Code) with direct_reply_count=2,
+			// but only 0 inline children in the SSR payload.
+			_, _ = w.Write([]byte(`<!DOCTYPE html><html><body>
+			<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"require":[["RelayPrefetchedStreamCache","next",[],["adp_Downward",{"__bbox":{"result":{"data":{"media":{"pk":"4059840837621773946","code":"DhXc7tbEfZ6","text_post_app_info":{"direct_reply_count":3,"direct_replies":{"page_info":{"end_cursor":null,"has_next_page":false},"edges":[{"node":{"posts":{"edges":[{"node":{"pk":"1001","code":"Rep1Code","taken_at":1798200000,"like_count":2,"caption":{"text":"Top reply with hidden children"},"user":{"pk":"11","username":"alice","full_name":"Alice"},"text_post_app_info":{"direct_reply_count":2}}}]}}}]}}}}}}}]]]}}]]]}</script>
+			</body></html>`))
+		case "/@alice/post/Rep1Code":
+			// Sub-thread page for Rep1Code returns the 2 nested replies.
+			_, _ = w.Write([]byte(`<!DOCTYPE html><html><body>
+			<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"require":[["RelayPrefetchedStreamCache","next",[],["adp_Downward",{"__bbox":{"result":{"data":{"media":{"pk":"1001","code":"Rep1Code","text_post_app_info":{"direct_reply_count":2,"direct_replies":{"page_info":{"end_cursor":null,"has_next_page":false},"edges":[{"node":{"posts":{"edges":[{"node":{"pk":"2001","code":"Sub1Code","taken_at":1798200100,"like_count":1,"caption":{"text":"Nested reply 1"},"user":{"pk":"12","username":"bob"},"text_post_app_info":{"direct_reply_count":0}}}]}}},{"node":{"posts":{"edges":[{"node":{"pk":"2002","code":"Sub2Code","taken_at":1798200200,"like_count":0,"caption":{"text":"Nested reply 2"},"user":{"pk":"13","username":"carol"},"text_post_app_info":{"direct_reply_count":0}}}]}}}]}}}}}}}]]]}}]]]}</script>
+			</body></html>`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	eng := &ThreadsAPIEngine{
+		PageBaseURL: srv.URL,
+		Client:      srv.Client(),
+	}
+	target, err := NormalizeThreadsTarget("https://www.threads.com/@agimaulana.xyz/post/DhXc7tbEfZ6")
+	if err != nil {
+		t.Fatalf("NormalizeThreadsTarget: %v", err)
+	}
+
+	res, err := eng.Scrape(context.Background(), target, models.ScrapeConfig{
+		Limit:          20,
+		IncludeReplies: true,
+		Concurrency:    2,
+		MaxRetries:     0,
+	}, nil)
+	if err != nil {
+		t.Fatalf("Scrape failed: %v", err)
+	}
+	if res.Count() != 3 || res.ReplyCount() != 2 {
+		t.Fatalf("got count=%d replies=%d, want 3 and 2: %+v", res.Count(), res.ReplyCount(), res.Comments)
+	}
+	for _, c := range res.Comments {
+		if c.ID == "2001" || c.ID == "2002" {
+			if !c.IsReply || c.ParentID != "1001" {
+				t.Errorf("expected nested reply %s to have IsReply=true ParentID=1001, got %+v", c.ID, c)
+			}
+		}
+	}
+}
+
+func TestParseThreadsPayloadNonTargetMediaMarksReplies(t *testing.T) {
+	target, err := NormalizeThreadsTarget("https://www.threads.com/@agimaulana.xyz/post/DhXc7tbEfZ6")
+	if err != nil {
+		t.Fatalf("NormalizeThreadsTarget: %v", err)
+	}
+	payload := map[string]any{
+		"data": map[string]any{
+			"media": map[string]any{
+				"pk":   "1001",
+				"code": "Rep1Code",
+				"text_post_app_info": map[string]any{
+					"direct_replies": map[string]any{
+						"edges": []any{
+							map[string]any{
+								"node": map[string]any{
+									"posts": map[string]any{
+										"edges": []any{
+											map[string]any{
+												"node": map[string]any{
+													"pk":      "2001",
+													"code":    "Sub1Code",
+													"caption": map[string]any{"text": "Reply to reply"},
+													"user":    map[string]any{"pk": "12", "username": "bob"},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	page, _ := ParseThreadsPayload(payload, target, true)
+	if len(page.Comments) != 1 || !page.Comments[0].IsReply || page.Comments[0].ParentID != "1001" {
+		t.Fatalf("expected 1 nested reply with ParentID=1001, got %+v", page.Comments)
+	}
+	pageNoNested, _ := ParseThreadsPayload(payload, target, false)
+	if len(pageNoNested.Comments) != 0 {
+		t.Fatalf("expected 0 comments when includeNested=false on sub-thread media, got %+v", pageNoNested.Comments)
+	}
+}

@@ -419,3 +419,70 @@ func TestResolveTikTokShortURL(t *testing.T) {
 		t.Fatalf("expected non-short URL after redirect resolution")
 	}
 }
+
+func TestTikTokAPIEngineInterleavesRepliesAndReplyToReply(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/list/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("cursor") == "0" {
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"status_code": 0,
+				"total":       5,
+				"has_more":    1,
+				"cursor":      "2",
+				"comments": []any{
+					map[string]any{"cid": "c1", "text": "Top 1", "reply_comment_total": 2, "user": map[string]any{"unique_id": "a"}},
+					map[string]any{"cid": "c2", "text": "Top 2", "reply_comment_total": 0, "user": map[string]any{"unique_id": "b"}},
+				},
+			})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"status_code": 0,
+			"total":       5,
+			"has_more":    0,
+			"cursor":      "3",
+			"comments": []any{
+				map[string]any{"cid": "c3", "text": "Top 3", "user": map[string]any{"unique_id": "c"}},
+			},
+		})
+	})
+	mux.HandleFunc("/list/reply/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"status_code": 0,
+			"has_more":    0,
+			"comments": []any{
+				map[string]any{"cid": "r1", "reply_id": "c1", "reply_to_reply_id": "0", "text": "Reply 1", "user": map[string]any{"unique_id": "d"}},
+				map[string]any{"cid": "r2", "reply_id": "c1", "reply_to_reply_id": "r1", "text": "Reply to reply", "user": map[string]any{"unique_id": "e"}},
+			},
+		})
+	})
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	eng := &TikTokAPIEngine{BaseURL: srv.URL, Client: srv.Client()}
+	res, err := eng.Scrape(context.Background(), Target{
+		Platform:     models.PlatformTikTok,
+		ID:           "7123456789012345678",
+		MediaID:      "7123456789012345678",
+		CanonicalURL: "https://www.tiktok.com/@creator/video/7123456789012345678",
+	}, models.ScrapeConfig{
+		Limit:          4,
+		IncludeReplies: true,
+		Concurrency:    1,
+		MaxRetries:     0,
+	}, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.Count() != 4 || res.ReplyCount() != 2 {
+		t.Fatalf("got count=%d replies=%d, want 4 and 2", res.Count(), res.ReplyCount())
+	}
+	for _, c := range res.Comments {
+		if c.ID == "r2" && (!c.IsReply || c.ParentID != "r1") {
+			t.Errorf("expected r2 to have ParentID=r1 IsReply=true, got %+v", c)
+		}
+	}
+}

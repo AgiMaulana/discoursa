@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -210,6 +211,8 @@ func InteractiveLogin(ctx context.Context, sessionPath string, timeout time.Dura
 	}
 }
 
+var igChildCommentsParentRe = regexp.MustCompile(`/comments/([^/?]+)/child_comments/?`)
+
 // BrowserEngine intercepts Instagram GraphQL & REST JSON responses using system Chrome via CDP.
 type BrowserEngine struct {
 	Session session.Info
@@ -278,7 +281,7 @@ func (e *BrowserEngine) Scrape(
 		switch msg := ev.(type) {
 		case *network.EventResponseReceived:
 			u := msg.Response.URL
-			if !(strings.Contains(u, "graphql/query") || strings.Contains(u, "/api/v1/media/")) {
+			if !(strings.Contains(u, "graphql/query") || strings.Contains(u, "/api/graphql") || strings.Contains(u, "/api/v1/media/")) {
 				return
 			}
 			if msg.Response.Status != 200 {
@@ -294,7 +297,7 @@ func (e *BrowserEngine) Scrape(
 
 		case *network.EventLoadingFinished:
 			mu.Lock()
-			_, tracked := pendingReqs[msg.RequestID]
+			reqURL, tracked := pendingReqs[msg.RequestID]
 			if tracked {
 				delete(pendingReqs, msg.RequestID)
 			}
@@ -318,7 +321,11 @@ func (e *BrowserEngine) Scrape(
 					return
 				}
 
-				parsed := parser.ExtractCommentsFromPayload(payload, target.Shortcode, target.CanonicalURL, cfg.IncludeReplies)
+				urlParentID := ""
+				if m := igChildCommentsParentRe.FindStringSubmatch(reqURL); len(m) == 2 {
+					urlParentID = m[1]
+				}
+				parsed := parser.ExtractCommentsFromPayloadWithParent(payload, target.Shortcode, target.CanonicalURL, urlParentID, cfg.IncludeReplies)
 				pm := parser.ExtractPostMetadataFromPayload(payload, target.Shortcode, target.MediaID, "browser")
 				mu.Lock()
 				if pm != nil {
@@ -328,7 +335,15 @@ func (e *BrowserEngine) Scrape(
 					v := *parsed.TotalCount
 					totalReported = &v
 				}
-				added := dedup.AddMany(parsed.Comments)
+				added := 0
+				for _, c := range parsed.Comments {
+					if !cfg.IncludeReplies && c.IsReply {
+						continue
+					}
+					if dedup.Add(c) {
+						added++
+					}
+				}
 				count := dedup.Len()
 				tr := 0
 				if totalReported != nil {
@@ -469,6 +484,7 @@ func browserInteractionJS(includeReplies bool) string {
 			const btns = Array.from(document.querySelectorAll('button, [role="button"], span'));
 			for (const el of btns) {
 				const t = (el.textContent || '').trim().toLowerCase();
+				if (t.length === 0 || t.length > 60) continue;
 				for (const target of texts) {
 					if (t === target || t.includes(target)) {
 						el.click();
@@ -488,7 +504,20 @@ func browserInteractionJS(includeReplies bool) string {
 			clickByText(['load more comments', 'view more comments']);
 		}
 		if (%s) {
-			clickByText(['view replies']);
+			const replyRe = /^(view|see|show)\s+(all\s+)?(\d+\s+)?(more\s+)?repl(y|ies)/i;
+			let clicked = 0;
+			const candidates = Array.from(document.querySelectorAll('button, [role="button"], span'));
+			for (const el of candidates) {
+				if (clicked >= 3) break;
+				if (el.dataset && el.dataset.discoursaClicked) continue;
+				const t = (el.textContent || '').trim();
+				if (t.length === 0 || t.length > 60) continue;
+				if (replyRe.test(t)) {
+					if (el.dataset) el.dataset.discoursaClicked = '1';
+					el.click();
+					clicked++;
+				}
+			}
 		}
 		// Scroll inner comment lists + window
 		const lists = Array.from(document.querySelectorAll('ul, div[role="list"], section'));

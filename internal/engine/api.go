@@ -85,12 +85,14 @@ func (e *APIEngine) Scrape(
 
 	dedup := parser.NewDeduplicator()
 	var (
-		mu            sync.Mutex
-		warnings      []string
-		totalReported *int
-		cursor        string
-		stopReason    = "completed"
-		postMeta      *models.PostMetadata
+		mu             sync.Mutex
+		warnings       []string
+		totalReported  *int
+		cursor         string
+		cursorParam    = "min_id"
+		stopReason     = "completed"
+		postMeta       *models.PostMetadata
+		fetchedParents = make(map[string]bool)
 	)
 
 	headers := e.Session.BuildAPIHeaders(target.CanonicalURL)
@@ -143,7 +145,11 @@ func (e *APIEngine) Scrape(
 		params.Set("can_support_threading", "true")
 		params.Set("permalink_enabled", "false")
 		if cursor != "" {
-			params.Set("min_id", cursor)
+			paramName := cursorParam
+			if paramName == "" {
+				paramName = "min_id"
+			}
+			params.Set(paramName, cursor)
 		}
 
 		endpoint := fmt.Sprintf("%s/%s/comments/?%s", strings.TrimRight(baseURL, "/"), target.MediaID, params.Encode())
@@ -171,6 +177,102 @@ func (e *APIEngine) Scrape(
 			})
 		}
 
+		// Interleave child reply fetching per page so cfg.Limit does not starve replies on high-comment posts.
+		if cfg.IncludeReplies && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
+			var pageParents []models.Comment
+			for _, c := range page.Comments {
+				if !c.IsReply && c.ReplyCount > 0 && !fetchedParents[c.ID] {
+					fetchedParents[c.ID] = true
+					pageParents = append(pageParents, c)
+				}
+			}
+
+			if len(pageParents) > 0 {
+				concurrency := cfg.Concurrency
+				if concurrency < 1 {
+					concurrency = 1
+				}
+				g, gctx := errgroup.WithContext(ctx)
+				g.SetLimit(concurrency)
+
+				for _, parent := range pageParents {
+					parent := parent
+					g.Go(func() error {
+						replyCursor := ""
+						replyCursorParam := "min_id"
+						for {
+							if err := gctx.Err(); err != nil {
+								return err
+							}
+							mu.Lock()
+							reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+							mu.Unlock()
+							if reached {
+								return nil
+							}
+
+							rparams := url.Values{}
+							if replyCursor != "" {
+								pName := replyCursorParam
+								if pName == "" {
+									pName = "min_id"
+								}
+								rparams.Set(pName, replyCursor)
+							}
+							replyEndpoint := fmt.Sprintf("%s/%s/comments/%s/child_comments/", strings.TrimRight(baseURL, "/"), target.MediaID, parent.ID)
+							if encoded := rparams.Encode(); encoded != "" {
+								replyEndpoint += "?" + encoded
+							}
+
+							rPayload, rErr := e.requestJSON(gctx, client, replyEndpoint, headers, cfg)
+							if rErr != nil {
+								if errors.Is(rErr, context.Canceled) || errors.Is(rErr, context.DeadlineExceeded) {
+									return rErr
+								}
+								mu.Lock()
+								warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", parent.ID, rErr))
+								mu.Unlock()
+								return nil
+							}
+
+							rPage := parser.ParseRESTv1Payload(rPayload, target.Shortcode, target.CanonicalURL, parent.ID, false)
+							mu.Lock()
+							rAdded := dedup.AddMany(rPage.Comments)
+							count := dedup.Len()
+							mu.Unlock()
+
+							if onProgress != nil {
+								tr := 0
+								if totalReported != nil {
+									tr = *totalReported
+								}
+								onProgress(models.ProgressEvent{
+									ScrapedCount:  count,
+									TotalReported: tr,
+									Stage:         "replies",
+								})
+							}
+
+							if !rPage.HasNextPage || rPage.NextCursor == "" || rAdded == 0 {
+								return nil
+							}
+							replyCursor = rPage.NextCursor
+							if rPage.CursorParam != "" {
+								replyCursorParam = rPage.CursorParam
+							}
+							if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
+								return err
+							}
+						}
+					})
+				}
+
+				if err := g.Wait(); err != nil {
+					return nil, err
+				}
+			}
+		}
+
 		if cfg.Limit > 0 && dedup.Len() >= cfg.Limit {
 			stopReason = "limit_reached"
 			break
@@ -180,95 +282,11 @@ func (e *APIEngine) Scrape(
 		}
 
 		cursor = page.NextCursor
+		if page.CursorParam != "" {
+			cursorParam = page.CursorParam
+		}
 		if err := sleepJitter(ctx, cfg.DelayMin, cfg.DelayMax); err != nil {
 			return nil, err
-		}
-	}
-
-	// Optionally fetch full child reply threads concurrently
-	if cfg.IncludeReplies {
-		var parents []models.Comment
-		for _, c := range dedup.ToSlice(cfg.Limit) {
-			if !c.IsReply && c.ReplyCount > 0 {
-				parents = append(parents, c)
-			}
-		}
-
-		if len(parents) > 0 {
-			concurrency := cfg.Concurrency
-			if concurrency < 1 {
-				concurrency = 1
-			}
-			g, gctx := errgroup.WithContext(ctx)
-			g.SetLimit(concurrency)
-
-			for _, parent := range parents {
-				parent := parent
-				g.Go(func() error {
-					replyCursor := ""
-					for {
-						if err := gctx.Err(); err != nil {
-							return err
-						}
-						mu.Lock()
-						reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
-						mu.Unlock()
-						if reached {
-							return nil
-						}
-
-						params := url.Values{}
-						if replyCursor != "" {
-							params.Set("min_id", replyCursor)
-						}
-						endpoint := fmt.Sprintf("%s/%s/comments/%s/child_comments/", strings.TrimRight(baseURL, "/"), target.MediaID, parent.ID)
-						if encoded := params.Encode(); encoded != "" {
-							endpoint += "?" + encoded
-						}
-
-						payload, err := e.requestJSON(gctx, client, endpoint, headers, cfg)
-						if err != nil {
-							if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-								return err
-							}
-							mu.Lock()
-							warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", parent.ID, err))
-							mu.Unlock()
-							return nil
-						}
-
-						page := parser.ParseRESTv1Payload(payload, target.Shortcode, target.CanonicalURL, parent.ID, false)
-						mu.Lock()
-						added := dedup.AddMany(page.Comments)
-						count := dedup.Len()
-						mu.Unlock()
-
-						if onProgress != nil {
-							tr := 0
-							if totalReported != nil {
-								tr = *totalReported
-							}
-							onProgress(models.ProgressEvent{
-								ScrapedCount:  count,
-								TotalReported: tr,
-								Stage:         "replies",
-							})
-						}
-
-						if !page.HasNextPage || page.NextCursor == "" || added == 0 {
-							return nil
-						}
-						replyCursor = page.NextCursor
-						if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
-							return err
-						}
-					}
-				})
-			}
-
-			if err := g.Wait(); err != nil {
-				return nil, err
-			}
 		}
 	}
 

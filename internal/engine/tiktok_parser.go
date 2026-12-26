@@ -152,6 +152,9 @@ func parseTikTokCommentNode(raw map[string]any, videoID, postURL, parentID strin
 	replyCount := ttSafeInt(raw["reply_comment_total"])
 
 	resolvedParent := parentID
+	if rtrid := strings.TrimSpace(ttAsString(raw["reply_to_reply_id"])); rtrid != "" && rtrid != "0" {
+		resolvedParent = rtrid
+	}
 	if resolvedParent == "" {
 		rid := strings.TrimSpace(ttAsString(raw["reply_id"]))
 		if rid != "" && rid != "0" {
@@ -160,6 +163,21 @@ func parseTikTokCommentNode(raw map[string]any, videoID, postURL, parentID strin
 	}
 
 	text := strings.TrimSpace(ttAsString(textVal))
+
+	var nested []models.Comment
+	if replies, ok := raw["reply_comment"].([]any); ok {
+		for _, item := range replies {
+			if childMap, ok := item.(map[string]any); ok {
+				if child, _ := parseTikTokCommentNode(childMap, videoID, postURL, commentID); child != nil {
+					nested = append(nested, *child)
+				}
+			}
+		}
+	}
+
+	if len(nested) > replyCount {
+		replyCount = len(nested)
+	}
 
 	comment := &models.Comment{
 		ID:                 commentID,
@@ -176,17 +194,6 @@ func parseTikTokCommentNode(raw map[string]any, videoID, postURL, parentID strin
 		ReplyCount:         replyCount,
 		PostShortcode:      videoID,
 		PostURL:            postURL,
-	}
-
-	var nested []models.Comment
-	if replies, ok := raw["reply_comment"].([]any); ok {
-		for _, item := range replies {
-			if childMap, ok := item.(map[string]any); ok {
-				if child, _ := parseTikTokCommentNode(childMap, videoID, postURL, commentID); child != nil {
-					nested = append(nested, *child)
-				}
-			}
-		}
 	}
 
 	return comment, nested

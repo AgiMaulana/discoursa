@@ -262,3 +262,133 @@ func TestYouTubeEngineRateLimit(t *testing.T) {
 		t.Fatalf("expected RateLimitError, got %v", err)
 	}
 }
+
+func TestYouTubeEngineInterleavesRepliesAndViewRepliesToken(t *testing.T) {
+	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/watch":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte(`<script>
+var ytcfg = {"INNERTUBE_API_KEY":"TEST_KEY","INNERTUBE_CLIENT_VERSION":"2.20250501.00.00"};
+var ytInitialData = {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+  {"itemSectionRenderer":{"sectionIdentifier":"comment-item-section","contents":[{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"PAGE1"}}}}]}}
+]}}}}};
+</script>`))
+		case "/youtubei/v1/next":
+			w.Header().Set("Content-Type", "application/json")
+			var req map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			switch req["continuation"] {
+			case "PAGE1":
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"frameworkUpdates": map[string]any{
+						"entityBatchUpdate": map[string]any{
+							"mutations": []any{
+								map[string]any{"payload": map[string]any{"commentEntityPayload": map[string]any{"properties": map[string]any{"commentId": "c1", "content": map[string]any{"content": "Top 1"}}, "author": map[string]any{"displayName": "@u1"}}}},
+								map[string]any{"payload": map[string]any{"commentEntityPayload": map[string]any{"properties": map[string]any{"commentId": "c2", "content": map[string]any{"content": "Top 2"}}, "author": map[string]any{"displayName": "@u2"}}}},
+							},
+						},
+					},
+					"onResponseReceivedEndpoints": []any{
+						map[string]any{
+							"reloadContinuationItemsCommand": map[string]any{
+								"continuationItems": []any{
+									map[string]any{
+										"commentThreadRenderer": map[string]any{
+											"commentViewModel": map[string]any{"commentViewModel": map[string]any{"commentId": "c1"}},
+											"replies": map[string]any{
+												"commentRepliesRenderer": map[string]any{
+													// Token nested under viewReplies rather than contents
+													"viewReplies": map[string]any{
+														"continuationItemRenderer": map[string]any{
+															"continuationEndpoint": map[string]any{
+																"continuationCommand": map[string]any{"token": "REPLY1"},
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+									map[string]any{
+										"commentThreadRenderer": map[string]any{
+											"commentViewModel": map[string]any{"commentViewModel": map[string]any{"commentId": "c2"}},
+										},
+									},
+									map[string]any{"continuationItemRenderer": map[string]any{"continuationEndpoint": map[string]any{"continuationCommand": map[string]any{"token": "PAGE2"}}}},
+								},
+							},
+						},
+					},
+				})
+			case "REPLY1":
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"frameworkUpdates": map[string]any{
+						"entityBatchUpdate": map[string]any{
+							"mutations": []any{
+								map[string]any{"payload": map[string]any{"commentEntityPayload": map[string]any{"properties": map[string]any{"commentId": "r1", "content": map[string]any{"content": "Nested reply"}}, "author": map[string]any{"displayName": "@u3"}}}},
+							},
+						},
+					},
+					"onResponseReceivedEndpoints": []any{
+						map[string]any{
+							"appendContinuationItemsAction": map[string]any{
+								"continuationItems": []any{
+									map[string]any{"commentViewModel": map[string]any{"commentViewModel": map[string]any{"commentId": "r1"}}},
+								},
+							},
+						},
+					},
+				})
+			case "PAGE2":
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"frameworkUpdates": map[string]any{
+						"entityBatchUpdate": map[string]any{
+							"mutations": []any{
+								map[string]any{"payload": map[string]any{"commentEntityPayload": map[string]any{"properties": map[string]any{"commentId": "c3", "content": map[string]any{"content": "Top 3"}}, "author": map[string]any{"displayName": "@u4"}}}},
+							},
+						},
+					},
+					"onResponseReceivedEndpoints": []any{
+						map[string]any{
+							"appendContinuationItemsAction": map[string]any{
+								"continuationItems": []any{
+									map[string]any{"commentThreadRenderer": map[string]any{"commentViewModel": map[string]any{"commentViewModel": map[string]any{"commentId": "c3"}}}},
+								},
+							},
+						},
+					},
+				})
+			default:
+				http.NotFound(w, r)
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	eng := &YouTubeEngine{
+		WatchBaseURL: srv.URL,
+		APIBaseURL:   srv.URL + "/youtubei/v1",
+		Client:       srv.Client(),
+		NowFunc:      func() time.Time { return now },
+	}
+	res, err := eng.Scrape(context.Background(), Target{
+		Platform:     models.PlatformYouTube,
+		ID:           "dQw4w9WgXcQ",
+		CanonicalURL: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+	}, models.ScrapeConfig{
+		Limit:          3,
+		IncludeReplies: true,
+		Concurrency:    1,
+		MaxRetries:     0,
+	}, nil)
+	if err != nil {
+		t.Fatalf("Scrape failed: %v", err)
+	}
+	if res.Count() != 3 || res.ReplyCount() != 1 {
+		t.Fatalf("got count=%d replies=%d, want 3 and 1", res.Count(), res.ReplyCount())
+	}
+}

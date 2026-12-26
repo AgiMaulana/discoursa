@@ -14,6 +14,7 @@ type ParsedPage struct {
 	PostMetadata *models.PostMetadata
 	TotalCount   *int
 	NextCursor   string
+	ReplyCursors []string // module-level ShowMore / ShowMoreThreads cursors for nested replies
 	HasNextPage  bool
 }
 
@@ -87,9 +88,9 @@ func ParseTweetDetailPayload(payload any, rootTweetID, canonicalURL, source stri
 						handleTweet(res, rootTweetID, canonicalURL, source, &out)
 					}
 					if cursorVal, cursorType := extractCursor(itemContent); cursorVal != "" && isForwardCursor(cursorType, asString(item["entryId"])) {
-						if out.NextCursor == "" {
-							out.NextCursor = cursorVal
-							out.HasNextPage = true
+						if _, dup := seenCursors[cursorVal]; !dup {
+							seenCursors[cursorVal] = struct{}{}
+							out.ReplyCursors = append(out.ReplyCursors, cursorVal)
 						}
 					}
 				}

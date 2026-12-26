@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"sync"
@@ -225,7 +226,7 @@ func (e *BrowserEngine) Scrape(
 			break
 		}
 
-		_, _ = chromedp.Run(browserCtx, chromedp.Evaluate[chromedp.Void](browserScrollJS))
+		_, _ = chromedp.Run(browserCtx, chromedp.Evaluate[chromedp.Void](xBrowserScrollJS(cfg.IncludeReplies)))
 
 		waitTimer := time.NewTimer(2500 * time.Millisecond)
 		gotNew := false
@@ -302,18 +303,32 @@ func (e *BrowserEngine) Scrape(
 	}, nil
 }
 
-const browserScrollJS = `(() => {
-	const targets = ['show more replies', 'show probable spam', 'show replies', 'show more'];
-	const btns = Array.from(document.querySelectorAll('button, [role="button"], span'));
-	for (const el of btns) {
-		const t = (el.textContent || '').trim().toLowerCase();
-		if (targets.some(lbl => t === lbl || t.includes(lbl))) {
-			el.click();
-			break;
-		}
+func xBrowserScrollJS(includeReplies bool) string {
+	repliesFlag := "false"
+	if includeReplies {
+		repliesFlag = "true"
 	}
-	window.scrollBy(0, 1200);
-})()`
+	return fmt.Sprintf(`(() => {
+		const generalTargets = ['show probable spam', 'show additional replies', 'show more replies'];
+		const replyTargets = ['show replies', 'more replies', 'show more replies', 'show additional replies'];
+		const btns = Array.from(document.querySelectorAll('button, [role="button"], span'));
+		let clicked = 0;
+		for (const el of btns) {
+			if (clicked >= 3) break;
+			if (el.dataset && el.dataset.discoursaClicked) continue;
+			const t = (el.textContent || '').trim().toLowerCase();
+			if (t.length === 0 || t.length > 60) continue;
+			const matchGeneral = generalTargets.some(lbl => t === lbl || t.includes(lbl));
+			const matchReply = %s && replyTargets.some(lbl => t === lbl || t.includes(lbl));
+			if (matchGeneral || matchReply) {
+				if (el.dataset) el.dataset.discoursaClicked = '1';
+				el.click();
+				clicked++;
+			}
+		}
+		window.scrollBy(0, 1200);
+	})()`, repliesFlag)
+}
 
 func isXLoginWallURL(raw string) bool {
 	u := strings.ToLower(strings.TrimSpace(raw))
