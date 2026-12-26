@@ -195,11 +195,12 @@ func (e *TikTokAPIEngine) Scrape(
 
 	dedup := parser.NewDeduplicator()
 	var (
-		mu            sync.Mutex
-		warnings      []string
-		totalReported *int
-		cursor        = "0"
-		stopReason    = "completed"
+		mu             sync.Mutex
+		warnings       []string
+		totalReported  *int
+		cursor         = "0"
+		stopReason     = "completed"
+		fetchedParents = make(map[string]bool)
 	)
 
 	headers := e.buildHeaders(target.CanonicalURL)
@@ -244,6 +245,93 @@ func (e *TikTokAPIEngine) Scrape(
 			})
 		}
 
+		// Interleave reply fetching per page so cfg.Limit does not starve replies on high-comment videos.
+		if cfg.IncludeReplies && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
+			var pageParents []models.Comment
+			for _, c := range page.Comments {
+				if !c.IsReply && c.ReplyCount > 0 && !fetchedParents[c.ID] {
+					fetchedParents[c.ID] = true
+					pageParents = append(pageParents, c)
+				}
+			}
+
+			if len(pageParents) > 0 {
+				concurrency := cfg.Concurrency
+				if concurrency < 1 {
+					concurrency = 1
+				}
+				g, gctx := errgroup.WithContext(ctx)
+				g.SetLimit(concurrency)
+
+				for _, parent := range pageParents {
+					parent := parent
+					g.Go(func() error {
+						replyCursor := "0"
+						for {
+							if err := gctx.Err(); err != nil {
+								return err
+							}
+							mu.Lock()
+							reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+							mu.Unlock()
+							if reached {
+								return nil
+							}
+
+							rparams := url.Values{}
+							rparams.Set("aid", "1988")
+							rparams.Set("item_id", target.MediaID)
+							rparams.Set("comment_id", parent.ID)
+							rparams.Set("count", "20")
+							rparams.Set("cursor", replyCursor)
+
+							replyEndpoint := fmt.Sprintf("%s/list/reply/?%s", baseURL, rparams.Encode())
+							rPayload, rErr := e.requestJSON(gctx, client, replyEndpoint, headers, cfg)
+							if rErr != nil {
+								if errors.Is(rErr, context.Canceled) || errors.Is(rErr, context.DeadlineExceeded) {
+									return rErr
+								}
+								mu.Lock()
+								warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", parent.ID, rErr))
+								mu.Unlock()
+								return nil
+							}
+
+							rPage := parseTikTokCommentsPayload(rPayload, target.ID, target.CanonicalURL, parent.ID, false)
+							mu.Lock()
+							rAdded := dedup.AddMany(rPage.Comments)
+							count := dedup.Len()
+							mu.Unlock()
+
+							if onProgress != nil {
+								tr := 0
+								if totalReported != nil {
+									tr = *totalReported
+								}
+								onProgress(models.ProgressEvent{
+									ScrapedCount:  count,
+									TotalReported: tr,
+									Stage:         "replies",
+								})
+							}
+
+							if !rPage.HasNextPage || rPage.NextCursor == "" || rPage.NextCursor == replyCursor || rAdded == 0 {
+								return nil
+							}
+							replyCursor = rPage.NextCursor
+							if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
+								return err
+							}
+						}
+					})
+				}
+
+				if err := g.Wait(); err != nil {
+					return nil, err
+				}
+			}
+		}
+
 		if cfg.Limit > 0 && dedup.Len() >= cfg.Limit {
 			stopReason = "limit_reached"
 			break
@@ -255,91 +343,6 @@ func (e *TikTokAPIEngine) Scrape(
 		cursor = page.NextCursor
 		if err := sleepJitter(ctx, cfg.DelayMin, cfg.DelayMax); err != nil {
 			return nil, err
-		}
-	}
-
-	if cfg.IncludeReplies {
-		var parents []models.Comment
-		for _, c := range dedup.ToSlice(cfg.Limit) {
-			if !c.IsReply && c.ReplyCount > 0 {
-				parents = append(parents, c)
-			}
-		}
-
-		if len(parents) > 0 {
-			concurrency := cfg.Concurrency
-			if concurrency < 1 {
-				concurrency = 1
-			}
-			g, gctx := errgroup.WithContext(ctx)
-			g.SetLimit(concurrency)
-
-			for _, parent := range parents {
-				parent := parent
-				g.Go(func() error {
-					replyCursor := "0"
-					for {
-						if err := gctx.Err(); err != nil {
-							return err
-						}
-						mu.Lock()
-						reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
-						mu.Unlock()
-						if reached {
-							return nil
-						}
-
-						params := url.Values{}
-						params.Set("aid", "1988")
-						params.Set("item_id", target.MediaID)
-						params.Set("comment_id", parent.ID)
-						params.Set("count", "20")
-						params.Set("cursor", replyCursor)
-
-						endpoint := fmt.Sprintf("%s/list/reply/?%s", baseURL, params.Encode())
-						payload, err := e.requestJSON(gctx, client, endpoint, headers, cfg)
-						if err != nil {
-							if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-								return err
-							}
-							mu.Lock()
-							warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", parent.ID, err))
-							mu.Unlock()
-							return nil
-						}
-
-						page := parseTikTokCommentsPayload(payload, target.ID, target.CanonicalURL, parent.ID, false)
-						mu.Lock()
-						added := dedup.AddMany(page.Comments)
-						count := dedup.Len()
-						mu.Unlock()
-
-						if onProgress != nil {
-							tr := 0
-							if totalReported != nil {
-								tr = *totalReported
-							}
-							onProgress(models.ProgressEvent{
-								ScrapedCount:  count,
-								TotalReported: tr,
-								Stage:         "replies",
-							})
-						}
-
-						if !page.HasNextPage || page.NextCursor == "" || page.NextCursor == replyCursor || added == 0 {
-							return nil
-						}
-						replyCursor = page.NextCursor
-						if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
-							return err
-						}
-					}
-				})
-			}
-
-			if err := g.Wait(); err != nil {
-				return nil, err
-			}
 		}
 	}
 
@@ -589,7 +592,15 @@ func (e *TikTokBrowserEngine) Scrape(
 					v := *parsed.TotalCount
 					totalReported = &v
 				}
-				added := dedup.AddMany(parsed.Comments)
+				added := 0
+				for _, c := range parsed.Comments {
+					if !cfg.IncludeReplies && c.IsReply {
+						continue
+					}
+					if dedup.Add(c) {
+						added++
+					}
+				}
 				count := dedup.Len()
 				tr := 0
 				if totalReported != nil {
@@ -745,6 +756,7 @@ func tiktokBrowserInteractionJS(includeReplies bool) string {
 			const btns = Array.from(document.querySelectorAll('button, [role="button"], span, p'));
 			for (const el of btns) {
 				const t = (el.textContent || '').trim().toLowerCase();
+				if (t.length === 0 || t.length > 60) continue;
 				for (const target of texts) {
 					if (t === target || t.includes(target)) {
 						el.click();
@@ -762,7 +774,21 @@ func tiktokBrowserInteractionJS(includeReplies bool) string {
 			commentTab.click();
 		}
 		if (%s) {
-			clickByText(['view replies', 'view more replies']);
+			const replyRe = /^(view|see)\s+(all\s+)?(\d+\s+)?(more\s+)?repl(y|ies)/i;
+			const moreRe = /^view\s+\d+\s+more/i;
+			let clicked = 0;
+			const candidates = Array.from(document.querySelectorAll('button, [role="button"], span, p'));
+			for (const el of candidates) {
+				if (clicked >= 3) break;
+				if (el.dataset && el.dataset.discoursaClicked) continue;
+				const t = (el.textContent || '').trim();
+				if (t.length === 0 || t.length > 60) continue;
+				if (replyRe.test(t) || moreRe.test(t)) {
+					if (el.dataset) el.dataset.discoursaClicked = '1';
+					el.click();
+					clicked++;
+				}
+			}
 		}
 		// Scroll comment container + window
 		const containers = Array.from(document.querySelectorAll('[class*="CommentList"], [data-e2e="comment-list"], div'));

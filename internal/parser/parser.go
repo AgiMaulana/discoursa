@@ -13,6 +13,7 @@ type ParsedPage struct {
 	Comments    []models.Comment
 	HasNextPage bool
 	NextCursor  string
+	CursorParam string // "min_id" or "max_id" when known
 	TotalCount  *int
 }
 
@@ -53,6 +54,12 @@ func (d *CommentDeduplicator) Add(c models.Comment) bool {
 	}
 	if !existing.IsVerified && c.IsVerified {
 		existing.IsVerified = true
+	}
+	if existing.ParentID == "" && c.ParentID != "" {
+		existing.ParentID = c.ParentID
+		existing.IsReply = true
+	} else if !existing.IsReply && c.IsReply {
+		existing.IsReply = true
 	}
 	d.items[c.ID] = existing
 	return false
@@ -220,29 +227,19 @@ func ParseCommentNode(raw map[string]any, postShortcode, postURL, parentID strin
 
 	resolvedParent := parentID
 	if resolvedParent == "" && raw["parent_comment_id"] != nil {
-		resolvedParent = asString(raw["parent_comment_id"])
+		if pid := strings.TrimSpace(asString(raw["parent_comment_id"])); pid != "" && pid != "0" {
+			resolvedParent = pid
+		}
+	}
+	if resolvedParent == "" && raw["replied_to_comment_id"] != nil {
+		if pid := strings.TrimSpace(asString(raw["replied_to_comment_id"])); pid != "" && pid != "0" {
+			resolvedParent = pid
+		}
 	}
 
 	text := ""
 	if s, ok := textVal.(string); ok {
 		text = strings.TrimSpace(s)
-	}
-
-	comment := &models.Comment{
-		ID:                 commentID,
-		ParentID:           resolvedParent,
-		IsReply:            resolvedParent != "",
-		Username:           username,
-		FullName:           fullName,
-		UserID:             userID,
-		IsVerified:         isVerified,
-		Text:               text,
-		CreatedAt:          models.FormatTimestamp(createdTS),
-		CreatedAtTimestamp: createdTS,
-		LikeCount:          likeCount,
-		ReplyCount:         replyCount,
-		PostShortcode:      postShortcode,
-		PostURL:            postURL,
 	}
 
 	var nested []models.Comment
@@ -268,6 +265,27 @@ func ParseCommentNode(raw map[string]any, postShortcode, postURL, parentID strin
 				}
 			}
 		}
+	}
+
+	if len(nested) > replyCount {
+		replyCount = len(nested)
+	}
+
+	comment := &models.Comment{
+		ID:                 commentID,
+		ParentID:           resolvedParent,
+		IsReply:            resolvedParent != "",
+		Username:           username,
+		FullName:           fullName,
+		UserID:             userID,
+		IsVerified:         isVerified,
+		Text:               text,
+		CreatedAt:          models.FormatTimestamp(createdTS),
+		CreatedAtTimestamp: createdTS,
+		LikeCount:          likeCount,
+		ReplyCount:         replyCount,
+		PostShortcode:      postShortcode,
+		PostURL:            postURL,
 	}
 
 	return comment, nested
@@ -300,11 +318,13 @@ func ParseRESTv1Payload(payload map[string]any, postShortcode, postURL, parentID
 	}
 
 	nextCursor := asString(payload["next_min_id"])
-	if nextCursor == "" {
-		nextCursor = asString(payload["next_max_id"])
-	}
 	if nextCursor != "" {
 		page.NextCursor = nextCursor
+		page.CursorParam = "min_id"
+		page.HasNextPage = true
+	} else if maxCur := asString(payload["next_max_id"]); maxCur != "" {
+		page.NextCursor = maxCur
+		page.CursorParam = "max_id"
 		page.HasNextPage = true
 	} else {
 		page.HasNextPage = safeBool(payload["has_more_comments"]) ||
@@ -362,19 +382,37 @@ func extractConnection(conn map[string]any, postShortcode, postURL, parentID str
 
 // ExtractCommentsFromPayload recursively discovers and parses comments from REST v1 or GraphQL JSON.
 func ExtractCommentsFromPayload(payload any, postShortcode, postURL string, includePreviewReplies bool) ParsedPage {
+	return ExtractCommentsFromPayloadWithParent(payload, postShortcode, postURL, "", includePreviewReplies)
+}
+
+// ExtractCommentsFromPayloadWithParent recursively discovers and parses comments from REST v1 or GraphQL JSON,
+// applying parentID to child-comment payloads whose items omit parent_comment_id.
+func ExtractCommentsFromPayloadWithParent(payload any, postShortcode, postURL, parentID string, includePreviewReplies bool) ParsedPage {
 	root, ok := payload.(map[string]any)
 	if !ok || root == nil {
 		return ParsedPage{}
 	}
 
 	if _, hasComments := root["comments"]; hasComments {
-		restPage := ParseRESTv1Payload(root, postShortcode, postURL, "", includePreviewReplies)
+		restPage := ParseRESTv1Payload(root, postShortcode, postURL, parentID, includePreviewReplies)
 		if len(restPage.Comments) > 0 || restPage.TotalCount != nil {
 			return restPage
 		}
 	}
 	if _, hasChild := root["child_comments"]; hasChild {
-		restPage := ParseRESTv1Payload(root, postShortcode, postURL, "", includePreviewReplies)
+		resolvedParent := parentID
+		if resolvedParent == "" {
+			if pc, ok := root["parent_comment"].(map[string]any); ok {
+				resolvedParent = asString(pc["pk"])
+				if resolvedParent == "" {
+					resolvedParent = asString(pc["id"])
+				}
+			}
+		}
+		if resolvedParent == "" {
+			resolvedParent = asString(root["parent_comment_id"])
+		}
+		restPage := ParseRESTv1Payload(root, postShortcode, postURL, resolvedParent, includePreviewReplies)
 		if len(restPage.Comments) > 0 || restPage.TotalCount != nil {
 			return restPage
 		}
@@ -383,30 +421,49 @@ func ExtractCommentsFromPayload(payload any, postShortcode, postURL string, incl
 	var combined ParsedPage
 	dedup := NewDeduplicator()
 
-	var walk func(obj any)
-	walk = func(obj any) {
+	var walk func(obj any, activeParent string)
+	walk = func(obj any, activeParent string) {
 		switch node := obj.(type) {
 		case []any:
 			for _, elem := range node {
-				walk(elem)
+				walk(elem, activeParent)
 			}
 		case map[string]any:
+			nodeParent := activeParent
+			if pid := asString(node["parent_comment_id"]); pid != "" && pid != "0" {
+				nodeParent = pid
+			}
+			enclosingID := asString(node["pk"])
+			if enclosingID == "" {
+				enclosingID = asString(node["id"])
+			}
+
 			for key, val := range node {
 				subMap, isMap := val.(map[string]any)
 				if !isMap {
 					if _, isSlice := val.([]any); isSlice {
-						walk(val)
+						walk(val, nodeParent)
 					}
 					continue
 				}
 				keyLower := strings.ToLower(key)
-				isConn := strings.Contains(keyLower, "comments__connection") ||
+				isChildConn := strings.Contains(keyLower, "child_comments") ||
+					keyLower == "edge_threaded_comments"
+				isConn := isChildConn ||
+					strings.Contains(keyLower, "comments__connection") ||
 					keyLower == "edge_media_to_parent_comment" ||
 					keyLower == "edge_media_to_comment"
 
 				if isConn {
 					if _, hasEdges := subMap["edges"].([]any); hasEdges {
-						subPage := extractConnection(subMap, postShortcode, postURL, "", includePreviewReplies)
+						if isChildConn && !includePreviewReplies {
+							continue
+						}
+						connParent := nodeParent
+						if isChildConn && connParent == "" {
+							connParent = enclosingID
+						}
+						subPage := extractConnection(subMap, postShortcode, postURL, connParent, includePreviewReplies)
 						dedup.AddMany(subPage.Comments)
 						if subPage.HasNextPage {
 							combined.HasNextPage = true
@@ -420,12 +477,12 @@ func ExtractCommentsFromPayload(payload any, postShortcode, postURL string, incl
 						continue
 					}
 				}
-				walk(subMap)
+				walk(subMap, nodeParent)
 			}
 		}
 	}
 
-	walk(root)
+	walk(root, parentID)
 	combined.Comments = dedup.ToSlice(0)
 	return combined
 }

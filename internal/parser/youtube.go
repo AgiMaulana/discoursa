@@ -573,9 +573,11 @@ func ParseYouTubeCommentsPage(
 			if cid != "" {
 				if replies, ok := ctr["replies"].(map[string]any); ok {
 					if crr, ok := replies["commentRepliesRenderer"].(map[string]any); ok {
-						if tok := findContinuationToken(crr["contents"]); tok != "" {
+						if tok := findContinuationToken(crr); tok != "" {
 							out.ReplyTokens[cid] = tok
 						}
+					} else if tok := findContinuationToken(replies); tok != "" {
+						out.ReplyTokens[cid] = tok
 					}
 				}
 			}
@@ -591,10 +593,25 @@ func ParseYouTubeCommentsPage(
 			if cep, found := entityComments[cid]; found {
 				appendComment(commentFromEntityPayload(cep, videoID, canonicalURL, parentID, now))
 			}
+			if cid != "" {
+				if replies, ok := im["replies"].(map[string]any); ok {
+					if tok := findContinuationToken(replies); tok != "" {
+						out.ReplyTokens[cid] = tok
+					}
+				}
+			}
 			continue
 		}
 		if renderer, ok := im["commentRenderer"].(map[string]any); ok {
-			appendComment(commentFromLegacyRenderer(renderer, videoID, canonicalURL, parentID, now))
+			c := commentFromLegacyRenderer(renderer, videoID, canonicalURL, parentID, now)
+			appendComment(c)
+			if c.ID != "" {
+				if replies, ok := im["replies"].(map[string]any); ok {
+					if tok := findContinuationToken(replies); tok != "" {
+						out.ReplyTokens[c.ID] = tok
+					}
+				}
+			}
 		}
 	}
 

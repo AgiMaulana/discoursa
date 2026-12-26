@@ -124,3 +124,67 @@ func TestCommentDeduplicatorMergesMetadata(t *testing.T) {
 		t.Errorf("metadata did not merge: %+v", got)
 	}
 }
+
+func TestExtractCommentsFromPayloadChildConnectionsAndParent(t *testing.T) {
+	t.Run("child_comments REST with parent_comment", func(t *testing.T) {
+		payload := map[string]any{
+			"parent_comment": map[string]any{"pk": "p100"},
+			"next_max_id":    "tail_cursor_1",
+			"child_comments": []any{
+				map[string]any{
+					"pk":   "r1",
+					"text": "Child reply without parent_comment_id",
+					"user": map[string]any{"username": "reply_user"},
+				},
+			},
+		}
+		page := ExtractCommentsFromPayloadWithParent(payload, "SC", "https://www.instagram.com/p/SC/", "", true)
+		if len(page.Comments) != 1 || !page.Comments[0].IsReply || page.Comments[0].ParentID != "p100" {
+			t.Fatalf("expected child reply with ParentID=p100, got %+v", page.Comments)
+		}
+		if page.CursorParam != "max_id" || page.NextCursor != "tail_cursor_1" {
+			t.Fatalf("expected CursorParam=max_id NextCursor=tail_cursor_1, got param=%q cur=%q", page.CursorParam, page.NextCursor)
+		}
+	})
+
+	t.Run("GraphQL edge_threaded_comments respects includePreviewReplies and parent", func(t *testing.T) {
+		payload := map[string]any{
+			"data": map[string]any{
+				"comment": map[string]any{
+					"id": "p200",
+					"edge_threaded_comments": map[string]any{
+						"edges": []any{
+							map[string]any{
+								"node": map[string]any{
+									"id":    "r2",
+									"text":  "Threaded GraphQL reply",
+									"owner": map[string]any{"username": "gql_user"},
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+		page := ExtractCommentsFromPayloadWithParent(payload, "SC", "https://www.instagram.com/p/SC/", "", true)
+		if len(page.Comments) != 1 || !page.Comments[0].IsReply || page.Comments[0].ParentID != "p200" {
+			t.Fatalf("expected GraphQL reply with ParentID=p200, got %+v", page.Comments)
+		}
+		pageOff := ExtractCommentsFromPayloadWithParent(payload, "SC", "https://www.instagram.com/p/SC/", "", false)
+		if len(pageOff.Comments) != 0 {
+			t.Fatalf("expected 0 replies when includePreviewReplies=false, got %+v", pageOff.Comments)
+		}
+	})
+
+	t.Run("deduplicator upgrades IsReply and ParentID", func(t *testing.T) {
+		d := NewDeduplicator()
+		c1, _ := ParseCommentNode(map[string]any{"pk": "5", "text": "hello", "user": map[string]any{"username": "u"}}, "S", "U", "")
+		c2, _ := ParseCommentNode(map[string]any{"pk": "5", "text": "hello", "replied_to_comment_id": "parent9", "user": map[string]any{"username": "u"}}, "S", "U", "")
+		d.Add(*c1)
+		d.Add(*c2)
+		got := d.ToSlice(0)
+		if len(got) != 1 || !got[0].IsReply || got[0].ParentID != "parent9" {
+			t.Fatalf("expected upgraded IsReply=true ParentID=parent9, got %+v", got)
+		}
+	})
+}

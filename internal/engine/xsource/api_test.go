@@ -133,3 +133,135 @@ func TestAPIEngineAuthAndRateLimitErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestAPIEngineFollowsShowMoreReplyCursors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		vars := r.URL.Query().Get("variables")
+		switch {
+		case strings.Contains(vars, "SHOW_MORE_NESTED"):
+			fmt.Fprint(w, `{
+				"data": {
+					"threaded_conversation_with_injections_v2": {
+						"instructions": [{
+							"type": "TimelineAddToModule",
+							"moduleItems": [{
+								"entryId": "conversationthread-200-tweet-202",
+								"item": {
+									"itemContent": {
+										"tweet_results": {
+											"result": {
+												"rest_id": "202",
+												"core": {"user_results": {"result": {"rest_id": "u5", "legacy": {"screen_name": "dave", "name": "Dave"}}}},
+												"legacy": {"full_text": "Hidden nested reply", "created_at": "Fri Dec 25 10:15:00 +0000 2026", "favorite_count": 3, "reply_count": 0, "in_reply_to_status_id_str": "200"}
+											}
+										}
+									}
+								}
+							}]
+						}]
+					}
+				}
+			}`)
+		case strings.Contains(vars, "BOTTOM_NEXT"):
+			fmt.Fprint(w, `{
+				"data": {
+					"threaded_conversation_with_injections_v2": {
+						"instructions": [{
+							"type": "TimelineAddEntries",
+							"entries": [{
+								"entryId": "tweet-300",
+								"content": {
+									"itemContent": {
+										"tweet_results": {
+											"result": {
+												"rest_id": "300",
+												"core": {"user_results": {"result": {"rest_id": "u4", "legacy": {"screen_name": "carol", "name": "Carol"}}}},
+												"legacy": {"full_text": "Page 2 top reply", "created_at": "Fri Dec 25 10:20:00 +0000 2026", "favorite_count": 1, "reply_count": 0, "in_reply_to_status_id_str": "100"}
+											}
+										}
+									}
+								}
+							}]
+						}]
+					}
+				}
+			}`)
+		default:
+			// Page 1 has BOTH a module ShowMore cursor AND a Bottom cursor
+			fmt.Fprint(w, `{
+				"data": {
+					"threaded_conversation_with_injections_v2": {
+						"instructions": [{
+							"type": "TimelineAddEntries",
+							"entries": [
+								{
+									"entryId": "conversationthread-200",
+									"content": {
+										"items": [
+											{
+												"entryId": "conversationthread-200-tweet-200",
+												"item": {
+													"itemContent": {
+														"tweet_results": {
+															"result": {
+																"rest_id": "200",
+																"core": {"user_results": {"result": {"rest_id": "u2", "legacy": {"screen_name": "alice", "name": "Alice"}}}},
+																"legacy": {"full_text": "Top reply", "created_at": "Fri Dec 25 10:05:00 +0000 2026", "favorite_count": 5, "reply_count": 1, "in_reply_to_status_id_str": "100"}
+															}
+														}
+													}
+												}
+											},
+											{
+												"entryId": "conversationthread-200-cursor-showmore-1",
+												"item": {
+													"itemContent": {
+														"itemType": "TimelineTimelineCursor",
+														"cursorType": "ShowMore",
+														"value": "SHOW_MORE_NESTED"
+													}
+												}
+											}
+										]
+									}
+								},
+								{
+									"entryId": "cursor-bottom-1",
+									"content": {
+										"entryType": "TimelineTimelineCursor",
+										"cursorType": "Bottom",
+										"value": "BOTTOM_NEXT"
+									}
+								}
+							]
+						}]
+					}
+				}
+			}`)
+		}
+	}))
+	defer srv.Close()
+
+	eng := &APIEngine{
+		Session: session.Info{Cookies: map[string]string{"auth_token": "tok", "ct0": "csrf"}},
+		BaseURL: srv.URL,
+		QueryID: "qid",
+		Client:  srv.Client(),
+	}
+	res, err := eng.Scrape(context.Background(), Target{
+		OriginalURL:  "https://x.com/brand/status/100",
+		CanonicalURL: "https://x.com/brand/status/100",
+		TweetID:      "100",
+	}, models.ScrapeConfig{
+		Limit:          10,
+		IncludeReplies: true,
+		MaxRetries:     0,
+	}, nil)
+	if err != nil {
+		t.Fatalf("Scrape failed: %v", err)
+	}
+	if res.Count() != 3 || res.ReplyCount() != 1 {
+		t.Fatalf("got count=%d replies=%d, want 3 and 1: %+v", res.Count(), res.ReplyCount(), res.Comments)
+	}
+}

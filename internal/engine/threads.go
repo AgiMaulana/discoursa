@@ -18,6 +18,7 @@ import (
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/parser"
@@ -251,9 +252,10 @@ func NormalizeThreadsTarget(raw string) (Target, error) {
 
 // ThreadsAPIEngine fetches replies from Threads' text_feed JSON API endpoint.
 type ThreadsAPIEngine struct {
-	Session session.Info
-	BaseURL string
-	Client  *http.Client
+	Session     session.Info
+	BaseURL     string
+	PageBaseURL string // optional override for HTML page fetches (defaults to https://www.threads.net)
+	Client      *http.Client
 }
 
 // NewThreadsAPIEngine constructs a ThreadsAPIEngine.
@@ -428,46 +430,40 @@ func (e *ThreadsAPIEngine) Scrape(
 	}, nil
 }
 
-func (e *ThreadsAPIEngine) scrapeFromPageHTML(
+func (e *ThreadsAPIEngine) threadsPageURL(canonicalURL, username, code string) string {
+	base := strings.TrimRight(e.PageBaseURL, "/")
+	if base != "" {
+		if username != "" && code != "" {
+			return fmt.Sprintf("%s/@%s/post/%s", base, username, code)
+		}
+		if code != "" {
+			return fmt.Sprintf("%s/t/%s", base, code)
+		}
+	}
+	if canonicalURL != "" {
+		return canonicalURL
+	}
+	if username != "" && code != "" {
+		return fmt.Sprintf("https://www.threads.net/@%s/post/%s", username, code)
+	}
+	if code != "" {
+		return fmt.Sprintf("https://www.threads.net/t/%s", code)
+	}
+	return ""
+}
+
+func (e *ThreadsAPIEngine) fetchPageHTML(
 	ctx context.Context,
-	baseClient *http.Client,
-	target Target,
+	pageClient *http.Client,
+	pageURL string,
+	headers http.Header,
 	cfg models.ScrapeConfig,
-	onProgress models.ProgressFunc,
-	startTime time.Time,
-) (*models.ScrapeResult, error) {
-	pageClient := &http.Client{
-		Timeout:   baseClient.Timeout,
-		Transport: baseClient.Transport,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 5 {
-				return fmt.Errorf("too many redirects")
-			}
-			return nil
-		},
-	}
-
-	pageURL := target.CanonicalURL
-	if pageURL == "" {
-		pageURL = target.OriginalURL
-	}
-
-	headers := make(http.Header)
-	headers.Set("User-Agent", session.DefaultUserAgent)
-	headers.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-	headers.Set("Accept-Language", "en-US,en;q=0.9")
-	headers.Set("Sec-Fetch-Mode", "navigate")
-	headers.Set("Sec-Fetch-Dest", "document")
-	if cookieHeader := e.Session.CookieHeader(); cookieHeader != "" {
-		headers.Set("Cookie", cookieHeader)
-	}
-
+) ([]byte, error) {
 	maxRetries := cfg.MaxRetries
 	if maxRetries < 0 {
 		maxRetries = 0
 	}
 
-	var bodyBytes []byte
 	var lastErr error
 	for attempt := 0; attempt <= maxRetries; attempt++ {
 		if err := ctx.Err(); err != nil {
@@ -526,15 +522,51 @@ func (e *ThreadsAPIEngine) scrapeFromPageHTML(
 			return nil, &ScraperError{Msg: "read Threads page body", Err: readErr}
 		}
 
-		bodyBytes = b
-		lastErr = nil
-		break
+		return b, nil
 	}
-	if lastErr != nil {
-		return nil, &ScraperError{Msg: fmt.Sprintf("Threads page request failed after %d retries", maxRetries), Err: lastErr}
+	return nil, &ScraperError{Msg: fmt.Sprintf("Threads page request failed after %d retries", maxRetries), Err: lastErr}
+}
+
+func (e *ThreadsAPIEngine) scrapeFromPageHTML(
+	ctx context.Context,
+	baseClient *http.Client,
+	target Target,
+	cfg models.ScrapeConfig,
+	onProgress models.ProgressFunc,
+	startTime time.Time,
+) (*models.ScrapeResult, error) {
+	pageClient := &http.Client{
+		Timeout:   baseClient.Timeout,
+		Transport: baseClient.Transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		},
 	}
 
-	page, postMeta := ParseThreadsHTML(string(bodyBytes), target, cfg.IncludeReplies)
+	pageURL := e.threadsPageURL(target.CanonicalURL, extractThreadsHandle(target.CanonicalURL), target.ID)
+	if pageURL == "" {
+		pageURL = target.OriginalURL
+	}
+
+	headers := make(http.Header)
+	headers.Set("User-Agent", session.DefaultUserAgent)
+	headers.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	headers.Set("Accept-Language", "en-US,en;q=0.9")
+	headers.Set("Sec-Fetch-Mode", "navigate")
+	headers.Set("Sec-Fetch-Dest", "document")
+	if cookieHeader := e.Session.CookieHeader(); cookieHeader != "" {
+		headers.Set("Cookie", cookieHeader)
+	}
+
+	bodyBytes, err := e.fetchPageHTML(ctx, pageClient, pageURL, headers, cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	page, postMeta, subthreads := parseThreadsHTMLDetailed(string(bodyBytes), target, "", cfg.IncludeReplies)
 	if postMeta == nil {
 		postMeta = &models.PostMetadata{
 			Shortcode:       target.ID,
@@ -549,7 +581,6 @@ func (e *ThreadsAPIEngine) scrapeFromPageHTML(
 
 	dedup := parser.NewDeduplicator()
 	dedup.AddMany(page.Comments)
-	comments := dedup.ToSlice(cfg.Limit)
 
 	if onProgress != nil {
 		tr := 0
@@ -557,11 +588,132 @@ func (e *ThreadsAPIEngine) scrapeFromPageHTML(
 			tr = *page.TotalCount
 		}
 		onProgress(models.ProgressEvent{
-			ScrapedCount:  len(comments),
+			ScrapedCount:  dedup.Len(),
 			TotalReported: tr,
 			Stage:         "replies",
 		})
 	}
+
+	var warnings []string
+
+	// Expand truncated/collapsed nested sub-threads when IncludeReplies is enabled.
+	if cfg.IncludeReplies && len(subthreads) > 0 && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
+		var mu sync.Mutex
+		visited := map[string]bool{
+			target.MediaID: true,
+			target.ID:      true,
+		}
+		concurrency := cfg.Concurrency
+		if concurrency < 1 {
+			concurrency = 1
+		}
+
+		const maxSubthreadDepth = 3
+		frontier := subthreads
+		for depth := 0; depth < maxSubthreadDepth && len(frontier) > 0; depth++ {
+			mu.Lock()
+			reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+			mu.Unlock()
+			if reached {
+				break
+			}
+
+			var batch []threadsSubthreadCandidate
+			for _, cand := range frontier {
+				if cand.ID == "" || cand.Code == "" || visited[cand.ID] || visited[cand.Code] {
+					continue
+				}
+				visited[cand.ID] = true
+				visited[cand.Code] = true
+				batch = append(batch, cand)
+			}
+			if len(batch) == 0 {
+				break
+			}
+
+			var nextFrontier []threadsSubthreadCandidate
+			g, gctx := errgroup.WithContext(ctx)
+			g.SetLimit(concurrency)
+
+			for _, cand := range batch {
+				cand := cand
+				g.Go(func() error {
+					if err := gctx.Err(); err != nil {
+						return err
+					}
+					mu.Lock()
+					reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+					mu.Unlock()
+					if reached {
+						return nil
+					}
+
+					subURL := e.threadsPageURL("", cand.Username, cand.Code)
+					if subURL == "" {
+						return nil
+					}
+					subBody, fetchErr := e.fetchPageHTML(gctx, pageClient, subURL, headers, cfg)
+					if fetchErr != nil {
+						if errors.Is(fetchErr, context.Canceled) || errors.Is(fetchErr, context.DeadlineExceeded) {
+							return fetchErr
+						}
+						mu.Lock()
+						warnings = append(warnings, fmt.Sprintf("Skipped nested replies for %s: %v", cand.Code, fetchErr))
+						mu.Unlock()
+						return nil
+					}
+
+					subTarget := Target{
+						Platform:     models.PlatformThreads,
+						ID:           cand.Code,
+						MediaID:      cand.ID,
+						OriginalURL:  target.OriginalURL,
+						CanonicalURL: target.CanonicalURL,
+						Format:       target.Format,
+					}
+					subPage, _, deeper := parseThreadsHTMLDetailed(string(subBody), subTarget, cand.ID, true)
+					for i := range subPage.Comments {
+						subPage.Comments[i].PostShortcode = target.ID
+						subPage.Comments[i].PostURL = target.CanonicalURL
+						if subPage.Comments[i].ParentID == "" {
+							subPage.Comments[i].ParentID = cand.ID
+							subPage.Comments[i].IsReply = true
+						}
+					}
+
+					mu.Lock()
+					added := dedup.AddMany(subPage.Comments)
+					count := dedup.Len()
+					nextFrontier = append(nextFrontier, deeper...)
+					mu.Unlock()
+
+					if added > 0 && onProgress != nil {
+						tr := 0
+						if page.TotalCount != nil {
+							tr = *page.TotalCount
+						}
+						onProgress(models.ProgressEvent{
+							ScrapedCount:  count,
+							TotalReported: tr,
+							Stage:         "replies",
+						})
+					}
+
+					if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
+						return err
+					}
+					return nil
+				})
+			}
+
+			if err := g.Wait(); err != nil {
+				return nil, err
+			}
+			frontier = nextFrontier
+		}
+	}
+
+	comments := dedup.ToSlice(cfg.Limit)
 
 	stopReason := "completed"
 	if cfg.Limit > 0 && len(comments) >= cfg.Limit {
@@ -583,6 +735,7 @@ func (e *ThreadsAPIEngine) scrapeFromPageHTML(
 		Comments:           comments,
 		TotalReportedCount: page.TotalCount,
 		ElapsedSeconds:     time.Since(startTime).Seconds(),
+		Warnings:           warnings,
 		PostMetadata:       postMeta,
 	}, nil
 }
@@ -979,24 +1132,53 @@ func (e *ThreadsBrowserEngine) Scrape(
 	}, nil
 }
 
+type threadsSubthreadCandidate struct {
+	ID       string
+	Code     string
+	Username string
+}
+
 // ParseThreadsPayload extracts replies and optional root post metadata from Threads
 // REST/text_feed JSON or GraphQL responses containing `containing_thread` / `reply_threads`.
 func ParseThreadsPayload(payload map[string]any, target Target, includeNested bool) (parser.ParsedPage, *models.PostMetadata) {
+	page, postMeta, _ := parseThreadsPayloadDetailed(payload, target, "", includeNested)
+	return page, postMeta
+}
+
+func parseThreadsPayloadDetailed(payload map[string]any, target Target, defaultParentID string, includeNested bool) (parser.ParsedPage, *models.PostMetadata, []threadsSubthreadCandidate) {
 	var page parser.ParsedPage
 	if payload == nil {
-		return page, nil
+		return page, nil, nil
 	}
 
 	dedup := parser.NewDeduplicator()
 	var postMeta *models.PostMetadata
+	var subthreads []threadsSubthreadCandidate
+	seenSub := make(map[string]bool)
+
+	recordSubthread := func(post map[string]any, comment *models.Comment, inlineChildren int) {
+		if !includeNested || comment == nil || comment.ReplyCount <= inlineChildren {
+			return
+		}
+		code := strings.TrimSpace(threadsAsString(post["code"]))
+		if code == "" || seenSub[comment.ID] {
+			return
+		}
+		seenSub[comment.ID] = true
+		subthreads = append(subthreads, threadsSubthreadCandidate{
+			ID:       comment.ID,
+			Code:     code,
+			Username: comment.Username,
+		})
+	}
 
 	// Search recursively for containing_thread / reply_threads / direct_replies / media / paging_tokens
-	var walk func(node any)
-	walk = func(node any) {
+	var walk func(node any, activeParentID string)
+	walk = func(node any, activeParentID string) {
 		switch v := node.(type) {
 		case []any:
 			for _, elem := range v {
-				walk(elem)
+				walk(elem, activeParentID)
 			}
 		case map[string]any:
 			if ct, ok := v["containing_thread"].(map[string]any); ok {
@@ -1010,7 +1192,7 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 				}
 			}
 
-			// Current Threads Relay schema: data.media for root post metadata
+			// Current Threads Relay schema: data.media for root post metadata or sub-thread root
 			if media, ok := v["media"].(map[string]any); ok {
 				mediaCode := threadsAsString(media["code"])
 				mediaPK := threadsAsString(media["pk"])
@@ -1024,6 +1206,24 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 							page.TotalCount = &c
 						}
 					}
+				}
+				// If this media block belongs to a child reply rather than the root target,
+				// any direct_replies nested inside it are replies to this mediaPK.
+				if !isTargetMedia && mediaPK != "" && (target.MediaID != "" || target.ID != "") {
+					if includeNested {
+						walk(media, mediaPK)
+					}
+					// Continue walking sibling keys in v, but skip re-walking "media".
+					for k, child := range v {
+						if k == "media" || k == "containing_thread" || k == "reply_threads" || k == "direct_replies" || k == "paging_tokens" || k == "relatedPosts" || k == "related_posts" {
+							continue
+						}
+						switch child.(type) {
+						case map[string]any, []any:
+							walk(child, activeParentID)
+						}
+					}
+					return
 				}
 			}
 
@@ -1051,7 +1251,7 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 						if len(posts) == 0 {
 							continue
 						}
-						rootComment := parseThreadsItemAsComment(posts[0], target, "")
+						rootComment := parseThreadsItemAsComment(posts[0], target, activeParentID)
 						if rootComment == nil {
 							continue
 						}
@@ -1060,10 +1260,33 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 							continue
 						}
 						dedup.Add(*rootComment)
+						inlineDirectChildren := 0
+						if len(posts) > 1 {
+							inlineDirectChildren = 1
+						}
+						recordSubthread(posts[0], rootComment, inlineDirectChildren)
 						if includeNested && len(posts) > 1 {
-							for _, childItem := range posts[1:] {
-								if child := parseThreadsItemAsComment(childItem, target, rootComment.ID); child != nil {
+							prevComment := rootComment
+							for idx, childItem := range posts[1:] {
+								parentForChild := rootComment.ID
+								if prevComment != nil && prevComment.ID != rootComment.ID {
+									if info, ok := childItem["text_post_app_info"].(map[string]any); ok {
+										if rta, ok := info["reply_to_author"].(map[string]any); ok {
+											if strings.EqualFold(threadsAsString(rta["username"]), prevComment.Username) {
+												parentForChild = prevComment.ID
+											}
+										}
+									}
+								}
+								if child := parseThreadsItemAsComment(childItem, target, parentForChild); child != nil {
 									dedup.Add(*child)
+									hasNextInline := idx < len(posts)-2
+									childInline := 0
+									if hasNextInline {
+										childInline = 1
+									}
+									recordSubthread(childItem, child, childInline)
+									prevComment = child
 								}
 							}
 						}
@@ -1081,15 +1304,25 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 					if len(items) == 0 {
 						continue
 					}
-					rootComment := parseThreadsItemAsComment(items[0], target, "")
+					rootComment := parseThreadsItemAsComment(items[0], target, activeParentID)
 					if rootComment == nil {
 						continue
 					}
 					dedup.Add(*rootComment)
+					inlineDirectChildren := 0
+					if len(items) > 1 {
+						inlineDirectChildren = 1
+					}
+					recordSubthread(items[0], rootComment, inlineDirectChildren)
 					if includeNested && len(items) > 1 {
-						for _, childItem := range items[1:] {
+						for idx, childItem := range items[1:] {
 							if child := parseThreadsItemAsComment(childItem, target, rootComment.ID); child != nil {
 								dedup.Add(*child)
+								childInline := 0
+								if idx < len(items)-2 {
+									childInline = 1
+								}
+								recordSubthread(childItem, child, childInline)
 							}
 						}
 					}
@@ -1126,23 +1359,30 @@ func ParseThreadsPayload(payload map[string]any, target Target, includeNested bo
 				}
 				switch child.(type) {
 				case map[string]any, []any:
-					walk(child)
+					walk(child, activeParentID)
 				}
 			}
 		}
 	}
 
-	walk(payload)
+	walk(payload, defaultParentID)
 	page.Comments = dedup.ToSlice(0)
-	return page, postMeta
+	return page, postMeta, subthreads
 }
 
 // ParseThreadsHTML extracts replies and root post metadata from SSR <script type="application/json">
 // Relay preloader blocks embedded in a Threads post HTML page.
 func ParseThreadsHTML(html string, target Target, includeNested bool) (parser.ParsedPage, *models.PostMetadata) {
+	page, postMeta, _ := parseThreadsHTMLDetailed(html, target, "", includeNested)
+	return page, postMeta
+}
+
+func parseThreadsHTMLDetailed(html string, target Target, defaultParentID string, includeNested bool) (parser.ParsedPage, *models.PostMetadata, []threadsSubthreadCandidate) {
 	var merged parser.ParsedPage
 	dedup := parser.NewDeduplicator()
 	var postMeta *models.PostMetadata
+	var allSubthreads []threadsSubthreadCandidate
+	seenSub := make(map[string]bool)
 
 	matches := threadsJSONScriptRe.FindAllStringSubmatch(html, -1)
 	for _, m := range matches {
@@ -1163,7 +1403,7 @@ func ParseThreadsHTML(html string, target Target, includeNested bool) (parser.Pa
 		if err := json.Unmarshal([]byte(raw), &payload); err != nil {
 			continue
 		}
-		page, pm := ParseThreadsPayload(payload, target, includeNested)
+		page, pm, subs := parseThreadsPayloadDetailed(payload, target, defaultParentID, includeNested)
 		if pm != nil {
 			postMeta = mergeThreadsPostMeta(postMeta, pm)
 		}
@@ -1178,10 +1418,16 @@ func ParseThreadsHTML(html string, target Target, includeNested bool) (parser.Pa
 			merged.NextCursor = page.NextCursor
 		}
 		dedup.AddMany(page.Comments)
+		for _, sub := range subs {
+			if !seenSub[sub.ID] {
+				seenSub[sub.ID] = true
+				allSubthreads = append(allSubthreads, sub)
+			}
+		}
 	}
 
 	merged.Comments = dedup.ToSlice(0)
-	return merged, postMeta
+	return merged, postMeta, allSubthreads
 }
 
 func extractDirectReplyPosts(node map[string]any) []map[string]any {
@@ -1362,6 +1608,7 @@ func threadsBrowserInteractionJS(includeReplies bool) string {
 			const btns = Array.from(document.querySelectorAll('button, [role="button"], span'));
 			for (const el of btns) {
 				const t = (el.textContent || '').trim().toLowerCase();
+				if (t.length === 0 || t.length > 60) continue;
 				for (const target of texts) {
 					if (t === target || t.includes(target)) {
 						el.click();
@@ -1373,7 +1620,21 @@ func threadsBrowserInteractionJS(includeReplies bool) string {
 		};
 		clickByText(['not now', 'continue without', 'decline optional cookies']);
 		if (%s) {
-			clickByText(['view more replies', 'show more replies', 'view replies']);
+			const replyRe = /^(view|show|see)\s+(all\s+)?(\d+\s+)?(more\s+)?repl(y|ies)/i;
+			const countRe = /^\d+\s+repl(y|ies)$/i;
+			let clicked = 0;
+			const candidates = Array.from(document.querySelectorAll('button, [role="button"], span, a'));
+			for (const el of candidates) {
+				if (clicked >= 3) break;
+				if (el.dataset && el.dataset.discoursaClicked) continue;
+				const t = (el.textContent || '').trim();
+				if (t.length === 0 || t.length > 60) continue;
+				if (replyRe.test(t) || countRe.test(t)) {
+					if (el.dataset) el.dataset.discoursaClicked = '1';
+					el.click();
+					clicked++;
+				}
+			}
 		}
 		window.scrollBy(0, 1000);
 	})()`, repliesFlag)

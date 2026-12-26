@@ -174,7 +174,7 @@ func (e *YouTubeEngine) Scrape(
 	}
 
 	dedup := parser.NewDeduplicator()
-	replyTokens := make(map[string]string)
+	seenReplyTokens := make(map[string]bool)
 	var (
 		mu            sync.Mutex
 		warnings      []string
@@ -184,6 +184,106 @@ func (e *YouTubeEngine) Scrape(
 
 	nextEndpoint := fmt.Sprintf("%s/next?key=%s", apiBase, url.QueryEscape(boot.APIKey))
 	now := e.now()
+
+	type replyJob struct {
+		parentID string
+		token    string
+	}
+
+	fetchRepliesBatch := func(jobs []replyJob) error {
+		if len(jobs) == 0 {
+			return nil
+		}
+		concurrency := cfg.Concurrency
+		if concurrency < 1 {
+			concurrency = 1
+		}
+		const maxDepth = 3
+		frontier := jobs
+		for depth := 0; depth < maxDepth && len(frontier) > 0; depth++ {
+			mu.Lock()
+			reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+			mu.Unlock()
+			if reached {
+				return nil
+			}
+
+			var nextFrontier []replyJob
+			g, gctx := errgroup.WithContext(ctx)
+			g.SetLimit(concurrency)
+
+			for _, job := range frontier {
+				job := job
+				g.Go(func() error {
+					replyCursor := job.token
+					for replyCursor != "" {
+						if err := gctx.Err(); err != nil {
+							return err
+						}
+						mu.Lock()
+						reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
+						mu.Unlock()
+						if reached {
+							return nil
+						}
+
+						rPayload, rErr := e.postContinuation(gctx, client, nextEndpoint, boot.ClientVersion, replyCursor, target.CanonicalURL, cfg)
+						if rErr != nil {
+							if errors.Is(rErr, context.Canceled) || errors.Is(rErr, context.DeadlineExceeded) {
+								return rErr
+							}
+							mu.Lock()
+							warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", job.parentID, rErr))
+							mu.Unlock()
+							return nil
+						}
+
+						rPage := parser.ParseYouTubeCommentsPage(rPayload, target.ID, target.CanonicalURL, job.parentID, now)
+						mu.Lock()
+						rAdded := dedup.AddMany(rPage.Comments)
+						count := dedup.Len()
+						for cid, tok := range rPage.ReplyTokens {
+							if tok != "" && !seenReplyTokens[tok] {
+								seenReplyTokens[tok] = true
+								nextFrontier = append(nextFrontier, replyJob{parentID: cid, token: tok})
+							}
+						}
+						mu.Unlock()
+
+						if onProgress != nil {
+							tr := 0
+							if totalReported != nil {
+								tr = *totalReported
+							}
+							onProgress(models.ProgressEvent{
+								ScrapedCount:  count,
+								TotalReported: tr,
+								Stage:         "replies",
+							})
+						}
+
+						if rPage.NextCursor == "" || rAdded == 0 || seenReplyTokens[rPage.NextCursor] {
+							return nil
+						}
+						mu.Lock()
+						seenReplyTokens[rPage.NextCursor] = true
+						mu.Unlock()
+						replyCursor = rPage.NextCursor
+						if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
+							return err
+						}
+					}
+					return nil
+				})
+			}
+
+			if err := g.Wait(); err != nil {
+				return err
+			}
+			frontier = nextFrontier
+		}
+		return nil
+	}
 
 	for {
 		if err := ctx.Err(); err != nil {
@@ -213,11 +313,6 @@ func (e *YouTubeEngine) Scrape(
 				postMeta.FieldProvenance["comment_count"] = "observed"
 			}
 		}
-		for cid, tok := range page.ReplyTokens {
-			if _, exists := replyTokens[cid]; !exists {
-				replyTokens[cid] = tok
-			}
-		}
 
 		added := dedup.AddMany(page.Comments)
 		if onProgress != nil {
@@ -232,6 +327,20 @@ func (e *YouTubeEngine) Scrape(
 			})
 		}
 
+		// Interleave reply fetching per page so cfg.Limit does not starve replies on high-comment videos.
+		if cfg.IncludeReplies && len(page.ReplyTokens) > 0 && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
+			var pageJobs []replyJob
+			for _, c := range page.Comments {
+				if tok := page.ReplyTokens[c.ID]; tok != "" && !seenReplyTokens[tok] {
+					seenReplyTokens[tok] = true
+					pageJobs = append(pageJobs, replyJob{parentID: c.ID, token: tok})
+				}
+			}
+			if err := fetchRepliesBatch(pageJobs); err != nil {
+				return nil, err
+			}
+		}
+
 		if cfg.Limit > 0 && dedup.Len() >= cfg.Limit {
 			stopReason = "limit_reached"
 			break
@@ -243,88 +352,6 @@ func (e *YouTubeEngine) Scrape(
 		cursor = page.NextCursor
 		if err := sleepJitter(ctx, cfg.DelayMin, cfg.DelayMax); err != nil {
 			return nil, err
-		}
-	}
-
-	if cfg.IncludeReplies && len(replyTokens) > 0 && (cfg.Limit <= 0 || dedup.Len() < cfg.Limit) {
-		type replyJob struct {
-			parentID string
-			token    string
-		}
-		var jobs []replyJob
-		for _, c := range dedup.ToSlice(cfg.Limit) {
-			if tok := replyTokens[c.ID]; tok != "" {
-				jobs = append(jobs, replyJob{parentID: c.ID, token: tok})
-			}
-		}
-
-		if len(jobs) > 0 {
-			concurrency := cfg.Concurrency
-			if concurrency < 1 {
-				concurrency = 1
-			}
-			g, gctx := errgroup.WithContext(ctx)
-			g.SetLimit(concurrency)
-
-			for _, job := range jobs {
-				job := job
-				g.Go(func() error {
-					replyCursor := job.token
-					for replyCursor != "" {
-						if err := gctx.Err(); err != nil {
-							return err
-						}
-						mu.Lock()
-						reached := cfg.Limit > 0 && dedup.Len() >= cfg.Limit
-						mu.Unlock()
-						if reached {
-							return nil
-						}
-
-						payload, err := e.postContinuation(gctx, client, nextEndpoint, boot.ClientVersion, replyCursor, target.CanonicalURL, cfg)
-						if err != nil {
-							if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-								return err
-							}
-							mu.Lock()
-							warnings = append(warnings, fmt.Sprintf("Skipped replies for comment %s: %v", job.parentID, err))
-							mu.Unlock()
-							return nil
-						}
-
-						page := parser.ParseYouTubeCommentsPage(payload, target.ID, target.CanonicalURL, job.parentID, now)
-						mu.Lock()
-						added := dedup.AddMany(page.Comments)
-						count := dedup.Len()
-						mu.Unlock()
-
-						if onProgress != nil {
-							tr := 0
-							if totalReported != nil {
-								tr = *totalReported
-							}
-							onProgress(models.ProgressEvent{
-								ScrapedCount:  count,
-								TotalReported: tr,
-								Stage:         "replies",
-							})
-						}
-
-						if page.NextCursor == "" || added == 0 {
-							return nil
-						}
-						replyCursor = page.NextCursor
-						if err := sleepJitter(gctx, cfg.DelayMin, cfg.DelayMax); err != nil {
-							return err
-						}
-					}
-					return nil
-				})
-			}
-
-			if err := g.Wait(); err != nil {
-				return nil, err
-			}
 		}
 	}
 

@@ -156,3 +156,77 @@ func TestAPIEnginePostMetadataEnrichmentAndNonFatalFailure(t *testing.T) {
 		t.Errorf("expected StopReason=completed, got %q", res.StopReason)
 	}
 }
+
+func TestAPIEngineInterleavesRepliesBeforeLimitAndUsesMaxID(t *testing.T) {
+	sawMaxID := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/12345/comments/":
+			if r.URL.Query().Get("min_id") == "" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"comment_count": 6,
+					"next_min_id":   "page2",
+					"comments": []any{
+						map[string]any{"pk": "c1", "text": "Top 1", "child_comment_count": 2, "user": map[string]any{"username": "u1"}},
+						map[string]any{"pk": "c2", "text": "Top 2", "child_comment_count": 0, "user": map[string]any{"username": "u2"}},
+					},
+				})
+			} else {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"comment_count": 6,
+					"comments": []any{
+						map[string]any{"pk": "c3", "text": "Top 3", "user": map[string]any{"username": "u3"}},
+						map[string]any{"pk": "c4", "text": "Top 4", "user": map[string]any{"username": "u4"}},
+					},
+				})
+			}
+		case "/12345/comments/c1/child_comments/":
+			if r.URL.Query().Get("max_id") == "" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"next_max_id": "tail2",
+					"child_comments": []any{
+						map[string]any{"pk": "r1", "text": "Reply 1", "user": map[string]any{"username": "ru1"}},
+					},
+				})
+			} else {
+				if r.URL.Query().Get("max_id") == "tail2" {
+					sawMaxID = true
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"child_comments": []any{
+						map[string]any{"pk": "r2", "text": "Reply 2", "user": map[string]any{"username": "ru2"}},
+					},
+				})
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	eng := &APIEngine{
+		Session: session.Info{Cookies: map[string]string{"sessionid": "tok"}},
+		BaseURL: srv.URL,
+		Client:  srv.Client(),
+	}
+	res, err := eng.Scrape(context.Background(), shortcode.Target{
+		CanonicalURL: "https://www.instagram.com/p/TEST/",
+		Shortcode:    "TEST",
+		MediaID:      "12345",
+	}, models.ScrapeConfig{
+		Limit:          4,
+		IncludeReplies: true,
+		Concurrency:    1,
+		MaxRetries:     0,
+	}, nil)
+	if err != nil {
+		t.Fatalf("Scrape failed: %v", err)
+	}
+	if res.Count() != 4 || res.ReplyCount() != 2 {
+		t.Fatalf("got count=%d replies=%d, want 4 and 2 (replies must not be starved by limit)", res.Count(), res.ReplyCount())
+	}
+	if !sawMaxID {
+		t.Errorf("expected child_comments pagination to send max_id=tail2")
+	}
+}
