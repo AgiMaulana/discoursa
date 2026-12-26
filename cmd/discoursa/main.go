@@ -582,7 +582,16 @@ func buildLoginCmd() *cobra.Command {
 					sess session.Info
 					err  error
 				)
-				if manual {
+				switch {
+				case fromBrowser:
+					fmt.Println("Scanning installed browsers for an active X session...")
+					var label string
+					sess, label, err = xsource.ImportFromBrowsers(cmd.Context(), targetPath, browserName, nil)
+					if err != nil {
+						return err
+					}
+					fmt.Printf("Imported X cookies from %s.\n", label)
+				case manual:
 					reader := bufio.NewReader(os.Stdin)
 					authToken, err := promptSecret(reader, "X auth_token (required): ")
 					if err != nil {
@@ -599,12 +608,33 @@ func buildLoginCmd() *cobra.Command {
 					if err != nil {
 						return err
 					}
-				} else {
+				default:
+					if fresh {
+						if rerr := xsource.ResetBrowserProfile(); rerr != nil {
+							return rerr
+						}
+						fmt.Println("Cleared persistent X browser profile for a fresh login.")
+					}
 					fmt.Println("Opening X in your browser (persistent profile)...")
 					fmt.Println("Your password is never entered into or stored by discoursa.")
 					sess, err = xsource.InteractiveLogin(cmd.Context(), engine.FindSystemBrowser(), targetPath, time.Duration(timeoutSec)*time.Second)
 					if err != nil {
 						return err
+					}
+				}
+				if !skipVerify {
+					ver := xsource.VerifySession(cmd.Context(), sess, nil)
+					if ver.Valid {
+						if sess.Path != "" && (ver.Username != "" || ver.UserID != "") {
+							_ = xsource.SaveSessionMetadata(sess.Path, ver.Username, ver.UserID)
+						}
+						if ver.Username != "" {
+							fmt.Printf("Signed in to X as @%s.\n", ver.Username)
+						} else {
+							fmt.Println("X session verified.")
+						}
+					} else {
+						fmt.Fprintf(os.Stderr, "Warning: X session saved, but live verification reported: %s\n", ver.Message)
 					}
 				}
 				fmt.Printf("X session saved locally (0600) to: %s\n", sess.Path)
@@ -756,10 +786,30 @@ func buildStatusCmd() *cobra.Command {
 				fmt.Printf("Authenticated: %v\n", xsource.IsAuthenticated(sess))
 				fmt.Printf("auth_token:    %v\n", strings.TrimSpace(sess.Cookies["auth_token"]) != "")
 				fmt.Printf("ct0:           %v\n", strings.TrimSpace(sess.Cookies["ct0"]) != "")
+				if sess.Username != "" {
+					fmt.Printf("Username:      @%s\n", sess.Username)
+				}
 				if browser := engine.FindSystemBrowser(); browser != "" {
 					fmt.Printf("Browser (CDP): %s\n", browser)
 				} else {
 					fmt.Println("Browser (CDP): not found (API engine + manual login still work)")
+				}
+				if xsource.HasBrowserProfile() {
+					fmt.Printf("Login Profile: persistent (%s)\n", xsource.DefaultBrowserProfileDir())
+				} else {
+					fmt.Println("Login Profile: not initialized")
+				}
+				if verify && xsource.IsAuthenticated(sess) {
+					res := xsource.VerifySession(cmd.Context(), sess, nil)
+					if res.Valid {
+						if res.Username != "" {
+							fmt.Printf("Live Check:    OK (@%s)\n", res.Username)
+						} else {
+							fmt.Println("Live Check:    OK")
+						}
+					} else {
+						fmt.Printf("Live Check:    FAILED (%s)\n", res.Message)
+					}
 				}
 				return nil
 			}
@@ -829,6 +879,12 @@ func buildLogoutCmd() *cobra.Command {
 					return err
 				}
 				fmt.Printf("Cleared saved X session at: %s\n", target)
+				if resetBrowser {
+					if err := xsource.ResetBrowserProfile(); err != nil {
+						return err
+					}
+					fmt.Printf("Reset persistent X browser profile at: %s\n", xsource.DefaultBrowserProfileDir())
+				}
 				return nil
 			}
 

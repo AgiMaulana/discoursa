@@ -75,6 +75,7 @@ func (e *BrowserEngine) Scrape(
 		postMeta      *models.PostMetadata
 		pendingReqs   = make(map[network.RequestID]string)
 		newDataCh     = make(chan struct{}, 1)
+		authRejected  bool
 	)
 
 	notifyNewData := func() {
@@ -89,6 +90,12 @@ func (e *BrowserEngine) Scrape(
 		case *network.EventResponseReceived:
 			u := msg.Response.URL
 			if !strings.Contains(u, "TweetDetail") {
+				return
+			}
+			if msg.Response.Status == 401 || msg.Response.Status == 403 {
+				mu.Lock()
+				authRejected = true
+				mu.Unlock()
 				return
 			}
 			if msg.Response.Status != 200 {
@@ -173,16 +180,20 @@ func (e *BrowserEngine) Scrape(
 
 	if IsAuthenticated(e.Session) {
 		expiry := cdp.TimeSinceEpoch(time.Now().Add(30 * 24 * time.Hour).Unix())
+		secure := true
 		for name, val := range e.Session.Cookies {
 			if name == "" || val == "" || name == "bearer_token" {
 				continue
 			}
+			httpOnly := name == "auth_token"
 			_, _ = chromedp.Call(browserCtx, network.SetCookie, network.SetCookieParams{
-				Name:    name,
-				Value:   val,
-				Domain:  ".x.com",
-				Path:    "/",
-				Expires: expiry,
+				Name:     name,
+				Value:    val,
+				Domain:   ".x.com",
+				Path:     "/",
+				Secure:   &secure,
+				HTTPOnly: &httpOnly,
+				Expires:  expiry,
 			})
 		}
 	}
@@ -193,6 +204,12 @@ func (e *BrowserEngine) Scrape(
 
 	if err := sleepContext(ctx, 2500*time.Millisecond); err != nil {
 		return nil, err
+	}
+
+	if currentURL, evalErr := chromedp.Run(browserCtx, chromedp.Evaluate[string]("window.location.href")); evalErr == nil && isXLoginWallURL(currentURL) {
+		return nil, &AuthError{
+			Msg: "X blocked reply access behind a login wall. Connect your X session in Account → X (Twitter) or run `discoursa login --platform x`.",
+		}
 	}
 
 	const maxStagnantRounds = 6
@@ -237,14 +254,33 @@ func (e *BrowserEngine) Scrape(
 	tr := totalReported
 	warnCopy := append([]string(nil), warnings...)
 	pmCopy := postMeta
+	wasAuthRejected := authRejected
 	mu.Unlock()
+
+	if len(comments) == 0 {
+		if currentURL, evalErr := chromedp.Run(browserCtx, chromedp.Evaluate[string]("window.location.href")); evalErr == nil && isXLoginWallURL(currentURL) {
+			return nil, &AuthError{
+				Msg: "X blocked reply access behind a login wall. Connect your X session in Account → X (Twitter) or run `discoursa login --platform x`.",
+			}
+		}
+		if wasAuthRejected {
+			return nil, &AuthError{
+				Msg: "X rejected the saved session cookies (HTTP 401/403). Re-import or sign in again in Account → X (Twitter).",
+			}
+		}
+		if !IsAuthenticated(e.Session) {
+			return nil, &AuthError{
+				Msg: "X requires an authenticated session to load post replies. Connect your X session in Account → X (Twitter) or run `discoursa login --platform x`.",
+			}
+		}
+	}
 
 	stopReason := "completed"
 	if cfg.Limit > 0 && len(comments) >= cfg.Limit {
 		stopReason = "limit_reached"
 	}
 	if len(comments) == 0 {
-		warnCopy = append(warnCopy, "No replies were intercepted from X in browser mode. X may require login (`discoursa login --platform x`).")
+		warnCopy = append(warnCopy, "No replies were intercepted from X in browser mode. The post may have no replies, or your X session may need re-authentication.")
 		stopReason = "partial"
 	}
 
@@ -278,3 +314,8 @@ const browserScrollJS = `(() => {
 	}
 	window.scrollBy(0, 1200);
 })()`
+
+func isXLoginWallURL(raw string) bool {
+	u := strings.ToLower(strings.TrimSpace(raw))
+	return strings.Contains(u, "/i/flow/login") || strings.Contains(u, "x.com/login") || strings.Contains(u, "twitter.com/login")
+}
