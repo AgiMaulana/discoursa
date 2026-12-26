@@ -175,17 +175,34 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
     }
   });
 
+  let clearConfirmArmed = false;
+  let clearConfirmTimer = null;
+  function resetClearConfirm() {
+    clearConfirmArmed = false;
+    if (clearConfirmTimer) {
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+    }
+    const btn = el("set-ws-clear-btn");
+    if (btn) btn.textContent = "Clear Fetched Data & Analytics";
+  }
+
   el("set-ws-clear-btn")?.addEventListener("click", async () => {
     const b = app();
+    const btn = el("set-ws-clear-btn");
     if (!b || typeof b.ClearActiveWorkspaceData !== "function") return;
-    if (
-      typeof window.confirm === "function" &&
-      !window.confirm(
-        "Clear all fetched snapshots, comments, inbox items, campaigns, and analytics in the active workspace?\n\nYour workspace, login sessions, AI policy, and templates will be kept."
-      )
-    ) {
+    if (!clearConfirmArmed) {
+      clearConfirmArmed = true;
+      if (btn) btn.textContent = "Click Again to Confirm Clear";
+      showBanner(
+        fb(),
+        "warn",
+        "Click the button again within 8 seconds to permanently clear all fetched snapshots, comments, inbox items, campaigns, and analytics in the active workspace. Your workspace, login sessions, AI policy, and templates will be kept."
+      );
+      clearConfirmTimer = setTimeout(resetClearConfirm, 8000);
       return;
     }
+    resetClearConfirm();
     hideBanner(fb());
     try {
       await b.ClearActiveWorkspaceData();
