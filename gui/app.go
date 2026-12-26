@@ -17,6 +17,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/AgiMaulana/discoursa/internal/engine"
+	"github.com/AgiMaulana/discoursa/internal/engine/xsource"
 	"github.com/AgiMaulana/discoursa/internal/exporter"
 	"github.com/AgiMaulana/discoursa/internal/history"
 	"github.com/AgiMaulana/discoursa/internal/insights"
@@ -141,10 +142,12 @@ type ACPAttachResult struct {
 
 // App exposes Go core functionality to the Wails desktop frontend.
 type App struct {
-	ctx               context.Context
-	sessionPath       string
-	browserProfileDir string
-	historyStore      *history.Store
+	ctx                context.Context
+	sessionPath        string
+	browserProfileDir  string
+	xSessionPath       string
+	xBrowserProfileDir string
+	historyStore       *history.Store
 	aiConfigStore     *insights.ConfigStore
 	dbStore           *store.Store
 	dbPath            string
@@ -208,6 +211,13 @@ func (a *App) effectiveBrowserProfileDir() string {
 		return a.browserProfileDir
 	}
 	return engine.DefaultBrowserProfileDir()
+}
+
+func (a *App) effectiveXBrowserProfileDir() string {
+	if strings.TrimSpace(a.xBrowserProfileDir) != "" {
+		return a.xBrowserProfileDir
+	}
+	return xsource.DefaultBrowserProfileDir()
 }
 
 // DefaultOutputDir returns ~/Downloads/ig-scraper (or ./output fallback).
@@ -470,6 +480,189 @@ func (a *App) ResetLoginState() (SessionStatus, error) {
 	return a.GetSessionStatus(false), nil
 }
 
+// GetXSessionStatus inspects the saved X (Twitter) session and optionally verifies it live.
+func (a *App) GetXSessionStatus(verify bool) SessionStatus {
+	sess := xsource.LoadSession(a.xSessionPath)
+	profileDir := a.effectiveXBrowserProfileDir()
+	st := SessionStatus{
+		Authenticated:     xsource.IsAuthenticated(sess),
+		Source:            sess.Source,
+		Path:              sess.Path,
+		HasCSRF:           strings.TrimSpace(sess.Cookies["ct0"]) != "",
+		Username:          sess.Username,
+		BrowserPath:       engine.FindSystemBrowser(),
+		HasBrowserProfile: xsource.HasBrowserProfileAt(profileDir),
+		BrowserProfileDir: profileDir,
+	}
+	if st.Path == "" {
+		st.Path = xsource.DefaultSessionPath()
+	}
+
+	if verify && xsource.IsAuthenticated(sess) {
+		ver := xsource.VerifySession(a.effectiveContext(), sess, nil)
+		st.Verified = ver.Valid
+		if ver.Username != "" {
+			st.Username = ver.Username
+		}
+		if ver.UserID != "" {
+			st.UserID = ver.UserID
+		}
+		st.Message = ver.Message
+		if ver.Valid && sess.Path != "" && ver.Username != "" && ver.Username != sess.Username {
+			_ = xsource.SaveSessionMetadata(sess.Path, ver.Username, ver.UserID)
+		}
+	}
+	return st
+}
+
+// ImportXBrowserSession imports an existing X (x.com / twitter.com) session directly from
+// the user's installed browser cookie store (Chrome, Brave, Edge, Firefox, Safari, Opera).
+func (a *App) ImportXBrowserSession(browser string) (SessionStatus, error) {
+	targetPath := a.xSessionPath
+	if targetPath == "" {
+		targetPath = xsource.DefaultSessionPath()
+	}
+	sess, browserLabel, err := xsource.ImportFromBrowsers(a.effectiveContext(), targetPath, browser, nil)
+	if err != nil {
+		return SessionStatus{}, err
+	}
+
+	ver := xsource.VerifySession(a.effectiveContext(), sess, nil)
+	if ver.Valid && sess.Path != "" && (ver.Username != "" || ver.UserID != "") {
+		_ = xsource.SaveSessionMetadata(sess.Path, ver.Username, ver.UserID)
+	}
+	msg := fmt.Sprintf("Imported from %s.", browserLabel)
+	if !ver.Valid && ver.Message != "" {
+		msg = fmt.Sprintf("Imported from %s, but live check reported: %s", browserLabel, ver.Message)
+	}
+	profileDir := a.effectiveXBrowserProfileDir()
+	return SessionStatus{
+		Authenticated:     xsource.IsAuthenticated(sess),
+		Source:            sess.Source,
+		Path:              sess.Path,
+		HasCSRF:           strings.TrimSpace(sess.Cookies["ct0"]) != "",
+		Username:          ver.Username,
+		UserID:            ver.UserID,
+		BrowserPath:       engine.FindSystemBrowser(),
+		HasBrowserProfile: xsource.HasBrowserProfileAt(profileDir),
+		BrowserProfileDir: profileDir,
+		Verified:          ver.Valid,
+		Message:           msg,
+	}, nil
+}
+
+// LoginXWithBrowser launches the user's installed Chromium browser to X's login page
+// using a persistent app-managed profile and captures auth_token + ct0 cookies via CDP.
+func (a *App) LoginXWithBrowser() (SessionStatus, error) {
+	loginCtx, cancel := context.WithCancel(a.effectiveContext())
+	a.mu.Lock()
+	if a.loginCancel != nil {
+		a.loginCancel()
+	}
+	a.loginCancel = cancel
+	a.mu.Unlock()
+	defer func() {
+		cancel()
+		a.mu.Lock()
+		a.loginCancel = nil
+		a.mu.Unlock()
+	}()
+
+	targetPath := a.xSessionPath
+	if targetPath == "" {
+		targetPath = xsource.DefaultSessionPath()
+	}
+	profileDir := a.effectiveXBrowserProfileDir()
+	sess, err := xsource.InteractiveLoginAt(loginCtx, engine.FindSystemBrowser(), profileDir, targetPath, 5*time.Minute)
+	if err != nil {
+		return SessionStatus{}, err
+	}
+
+	ver := xsource.VerifySession(a.effectiveContext(), sess, nil)
+	if ver.Valid && sess.Path != "" && (ver.Username != "" || ver.UserID != "") {
+		_ = xsource.SaveSessionMetadata(sess.Path, ver.Username, ver.UserID)
+	}
+	return SessionStatus{
+		Authenticated:     xsource.IsAuthenticated(sess),
+		Source:            sess.Source,
+		Path:              sess.Path,
+		HasCSRF:           strings.TrimSpace(sess.Cookies["ct0"]) != "",
+		Username:          ver.Username,
+		UserID:            ver.UserID,
+		BrowserPath:       engine.FindSystemBrowser(),
+		HasBrowserProfile: xsource.HasBrowserProfileAt(profileDir),
+		BrowserProfileDir: profileDir,
+		Verified:          ver.Valid,
+		Message:           ver.Message,
+	}, nil
+}
+
+// SaveManualXSession validates and saves manually entered X auth_token and ct0 cookies.
+func (a *App) SaveManualXSession(authToken, ct0 string) (SessionStatus, error) {
+	authToken = strings.TrimSpace(authToken)
+	ct0 = strings.TrimSpace(ct0)
+	if authToken == "" || ct0 == "" {
+		return SessionStatus{}, errors.New("both auth_token and ct0 cookies are required for X")
+	}
+
+	targetPath := a.xSessionPath
+	if targetPath == "" {
+		targetPath = xsource.DefaultSessionPath()
+	}
+	sess, err := xsource.SaveSession(targetPath, map[string]string{
+		"auth_token": authToken,
+		"ct0":        ct0,
+	})
+	if err != nil {
+		return SessionStatus{}, err
+	}
+
+	ver := xsource.VerifySession(a.effectiveContext(), sess, nil)
+	if ver.Valid && sess.Path != "" && (ver.Username != "" || ver.UserID != "") {
+		_ = xsource.SaveSessionMetadata(sess.Path, ver.Username, ver.UserID)
+	}
+	profileDir := a.effectiveXBrowserProfileDir()
+	return SessionStatus{
+		Authenticated:     xsource.IsAuthenticated(sess),
+		Source:            sess.Source,
+		Path:              sess.Path,
+		HasCSRF:           strings.TrimSpace(sess.Cookies["ct0"]) != "",
+		Username:          ver.Username,
+		UserID:            ver.UserID,
+		BrowserPath:       engine.FindSystemBrowser(),
+		HasBrowserProfile: xsource.HasBrowserProfileAt(profileDir),
+		BrowserProfileDir: profileDir,
+		Verified:          ver.Valid,
+		Message:           ver.Message,
+	}, nil
+}
+
+// LogoutX deletes the locally saved X session file (keeps the persistent X browser profile).
+func (a *App) LogoutX() error {
+	return xsource.ClearSession(a.xSessionPath)
+}
+
+// ResetXBrowserProfile deletes only the persistent X browser profile directory.
+func (a *App) ResetXBrowserProfile() (SessionStatus, error) {
+	a.CancelLogin()
+	if err := xsource.ResetBrowserProfileAt(a.effectiveXBrowserProfileDir()); err != nil {
+		return SessionStatus{}, err
+	}
+	return a.GetXSessionStatus(false), nil
+}
+
+// ResetXLoginState clears both the saved X session file and the persistent X browser profile.
+func (a *App) ResetXLoginState() (SessionStatus, error) {
+	a.CancelLogin()
+	if err := xsource.ClearSession(a.xSessionPath); err != nil {
+		return SessionStatus{}, err
+	}
+	if err := xsource.ResetBrowserProfileAt(a.effectiveXBrowserProfileDir()); err != nil {
+		return SessionStatus{}, err
+	}
+	return a.GetXSessionStatus(false), nil
+}
+
 // ValidatePostURL checks whether the user's pasted URL or ID is valid offline using auto-detection.
 func (a *App) ValidatePostURL(raw string) URLValidation {
 	return a.ValidatePostURLForPlatform(raw, "")
@@ -548,7 +741,11 @@ func (a *App) StartScrape(req ScrapeRequest) (*ScrapeResponse, error) {
 	cfg.Limit = req.Limit
 	cfg.IncludeReplies = req.IncludeReplies
 	cfg.Engine = engType
-	cfg.SessionPath = a.sessionPath
+	if target.Platform == models.PlatformX {
+		cfg.SessionPath = a.xSessionPath
+	} else {
+		cfg.SessionPath = a.sessionPath
+	}
 	cfg.Headed = req.Headed
 
 	scrapeCtx, cancel := context.WithCancel(a.effectiveContext())
@@ -732,7 +929,11 @@ func (a *App) StartBatchScrape(req BatchScrapeRequest) (*BatchScrapeResponse, er
 		cfg.Limit = req.Limit
 		cfg.IncludeReplies = req.IncludeReplies
 		cfg.Engine = engType
-		cfg.SessionPath = a.sessionPath
+		if target.Platform == models.PlatformX {
+			cfg.SessionPath = a.xSessionPath
+		} else {
+			cfg.SessionPath = a.sessionPath
+		}
 		cfg.Headed = req.Headed
 
 		postIdx := i + 1

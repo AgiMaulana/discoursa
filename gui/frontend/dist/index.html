@@ -1588,7 +1588,7 @@
     <div class="modal">
       <div class="modal-header">
         <div>
-          <h2 id="auth-modal-title">Instagram Session</h2>
+          <h2 id="auth-modal-title">Account Sessions</h2>
           <p class="modal-subtitle">Stored locally on your machine with private file permissions</p>
         </div>
         <button id="close-auth-btn" class="icon-btn" type="button" aria-label="Close">
@@ -1600,6 +1600,17 @@
       </div>
 
       <div class="modal-body">
+        <div class="platform-switcher" role="tablist" aria-label="Platform account">
+          <button type="button" class="platform-switch-btn active" data-auth-platform="instagram" role="tab" aria-selected="true">
+            <span id="auth-platform-dot-instagram" class="platform-dot" aria-hidden="true"></span>
+            <span>Instagram</span>
+          </button>
+          <button type="button" class="platform-switch-btn" data-auth-platform="x" role="tab" aria-selected="false">
+            <span id="auth-platform-dot-x" class="platform-dot" aria-hidden="true"></span>
+            <span>X (Twitter)</span>
+          </button>
+        </div>
+
         <div id="current-session-box" class="session-box hidden">
           <div class="session-meta">
             <strong id="session-summary">Signed in</strong>
@@ -1625,7 +1636,7 @@
 
         <!-- Tab 1: Import from Existing Browser -->
         <div id="tab-import" class="tab-panel">
-          <p class="safety-note">
+          <p id="import-safety-note" class="safety-note">
             Imports your existing Instagram session from a browser where you are already signed in
             (Chrome, Brave, Edge, Firefox, Safari, or Opera) &mdash; <strong>no re-login required</strong>.
           </p>
@@ -1654,7 +1665,7 @@
 
         <!-- Tab 2: Persistent Browser Login -->
         <div id="tab-browser" class="tab-panel hidden">
-          <p class="safety-note">
+          <p id="browser-safety-note" class="safety-note">
             Opens <strong>instagram.com</strong> in a dedicated <strong>persistent profile</strong> of your installed browser.
             Sign in once &mdash; future runs reuse your login automatically.
             Your password is <strong>never entered into or stored</strong> by this app.
@@ -1671,7 +1682,7 @@
         <!-- Tab 3: Manual Session Cookie (Advanced) -->
         <div id="tab-manual" class="tab-panel hidden">
           <div class="modal-field">
-            <label for="manual-session-id">Session ID (<code>IG_SESSION_ID</code>) <span class="req">*</span></label>
+            <label id="manual-primary-label" for="manual-session-id">Session ID (<code>IG_SESSION_ID</code>) <span class="req">*</span></label>
             <div class="input-row">
               <input id="manual-session-id" type="password" placeholder="Paste your Instagram sessionid cookie" autocomplete="off" />
               <button id="toggle-session-vis" class="btn btn-outline btn-sm" type="button">Show</button>
@@ -1679,13 +1690,13 @@
           </div>
 
           <div class="modal-field">
-            <label for="manual-csrf">CSRF Token (<code>IG_CSRF_TOKEN</code>, optional)</label>
+            <label id="manual-secondary-label" for="manual-csrf">CSRF Token (<code>IG_CSRF_TOKEN</code>, optional)</label>
             <input id="manual-csrf" type="text" placeholder="Leave blank to auto-fetch from instagram.com" autocomplete="off" />
           </div>
 
-          <details class="help-details">
-            <summary>How to find your Session ID</summary>
-            <ol>
+          <details id="manual-help-details" class="help-details">
+            <summary id="manual-help-summary">How to find your Session ID</summary>
+            <ol id="manual-help-steps">
               <li>Log in to <strong>instagram.com</strong> in your browser.</li>
               <li>Open Developer Tools (<code>F12</code> or <code>Cmd+Option+I</code>).</li>
               <li>Go to <strong>Application &rarr; Cookies &rarr; https://www.instagram.com</strong>.</li>
@@ -1706,7 +1717,7 @@
         </div>
 
         <div id="reset-state-bar" class="reset-bar hidden">
-          <span class="muted-text small">Session refused by Instagram or switching accounts?</span>
+          <span id="reset-state-hint" class="muted-text small">Session refused by Instagram or switching accounts?</span>
           <button id="reset-login-btn" class="btn btn-danger btn-sm" type="button">Reset Login State</button>
         </div>
       </div>

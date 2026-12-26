@@ -1374,6 +1374,54 @@ th.num {
   padding: 18px;
 }
 
+.platform-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.platform-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: var(--rule-w) solid var(--rule-soft);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.platform-switch-btn:hover:not(.active) {
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+.platform-switch-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-inverse);
+}
+
+.platform-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.platform-dot.connected {
+  background: var(--emerald);
+  opacity: 1;
+}
+
 .session-box {
   display: flex;
   align-items: center;

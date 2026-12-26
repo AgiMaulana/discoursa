@@ -190,8 +190,133 @@ function setStatusPill(variant, text) {
   }
 }
 
-function renderSessionStatus(st, { fromBackground = false } = {}) {
+const AUTH_PLATFORM_COPY = {
+  instagram: {
+    label: "Instagram",
+    importNote:
+      "Imports your existing Instagram session from a browser where you are already signed in (Chrome, Brave, Edge, Firefox, Safari, or Opera) &mdash; <strong>no re-login required</strong>.",
+    browserNote:
+      "Opens <strong>instagram.com</strong> in a dedicated <strong>persistent profile</strong> of your installed browser. Sign in once &mdash; future runs reuse your login automatically. Your password is <strong>never entered into or stored</strong> by this app.",
+    browserLoginBtn: "Open Instagram Login",
+    browserWaitingBtn: "Waiting for Instagram login...",
+    manualPrimaryLabel: 'Session ID (<code>IG_SESSION_ID</code>) <span class="req">*</span>',
+    manualPrimaryPlaceholder: "Paste your Instagram sessionid cookie",
+    manualSecondaryLabel: "CSRF Token (<code>IG_CSRF_TOKEN</code>, optional)",
+    manualSecondaryPlaceholder: "Leave blank to auto-fetch from instagram.com",
+    manualHelpSummary: "How to find your Session ID",
+    manualHelpSteps:
+      "<li>Log in to <strong>instagram.com</strong> in your browser.</li>" +
+      "<li>Open Developer Tools (<code>F12</code> or <code>Cmd+Option+I</code>).</li>" +
+      "<li>Go to <strong>Application &rarr; Cookies &rarr; https://www.instagram.com</strong>.</li>" +
+      "<li>Copy the value of <code>sessionid</code> and paste it above.</li>",
+    resetHint: "Session refused by Instagram or switching accounts?",
+  },
+  x: {
+    label: "X (Twitter)",
+    importNote:
+      "Imports your existing X (Twitter) session (<code>auth_token</code> + <code>ct0</code>) from a browser where you are already signed in (Chrome, Brave, Edge, Firefox, Safari, or Opera) &mdash; <strong>no re-login required</strong>.",
+    browserNote:
+      "Opens <strong>x.com</strong> in a dedicated <strong>persistent profile</strong> of your installed browser. Sign in once &mdash; future runs reuse your login automatically. Your password is <strong>never entered into or stored</strong> by this app.",
+    browserLoginBtn: "Open X Login",
+    browserWaitingBtn: "Waiting for X login...",
+    manualPrimaryLabel: 'Auth Token (<code>X_AUTH_TOKEN</code>) <span class="req">*</span>',
+    manualPrimaryPlaceholder: "Paste your X auth_token cookie",
+    manualSecondaryLabel: 'CSRF Token (<code>X_CT0</code>) <span class="req">*</span>',
+    manualSecondaryPlaceholder: "Paste your X ct0 cookie",
+    manualHelpSummary: "How to find your X cookies",
+    manualHelpSteps:
+      "<li>Log in to <strong>x.com</strong> in your browser.</li>" +
+      "<li>Open Developer Tools (<code>F12</code> or <code>Cmd+Option+I</code>).</li>" +
+      "<li>Go to <strong>Application &rarr; Cookies &rarr; https://x.com</strong>.</li>" +
+      "<li>Copy both <code>auth_token</code> and <code>ct0</code> and paste them above.</li>",
+    resetHint: "Session refused by X or switching accounts?",
+  },
+};
+
+function applyAuthPlatformCopy(platform) {
+  const p = platform === "x" ? "x" : "instagram";
+  const copy = AUTH_PLATFORM_COPY[p];
+  document.querySelectorAll("#auth-modal .platform-switch-btn").forEach((btn) => {
+    const isActive = btn.dataset.authPlatform === p;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-selected", String(isActive));
+  });
+  const importNote = el("import-safety-note");
+  if (importNote) importNote.innerHTML = copy.importNote;
+  const browserNote = el("browser-safety-note");
+  if (browserNote) browserNote.innerHTML = copy.browserNote;
+  const loginBtn = el("browser-login-btn");
+  if (loginBtn && !loginBtn.disabled) loginBtn.textContent = copy.browserLoginBtn;
+  const primaryLabel = el("manual-primary-label");
+  if (primaryLabel) primaryLabel.innerHTML = copy.manualPrimaryLabel;
+  const primaryInput = el("manual-session-id");
+  if (primaryInput) primaryInput.placeholder = copy.manualPrimaryPlaceholder;
+  const secondaryLabel = el("manual-secondary-label");
+  if (secondaryLabel) secondaryLabel.innerHTML = copy.manualSecondaryLabel;
+  const secondaryInput = el("manual-csrf");
+  if (secondaryInput) secondaryInput.placeholder = copy.manualSecondaryPlaceholder;
+  const helpSummary = el("manual-help-summary");
+  if (helpSummary) helpSummary.textContent = copy.manualHelpSummary;
+  const helpSteps = el("manual-help-steps");
+  if (helpSteps) helpSteps.innerHTML = copy.manualHelpSteps;
+  const resetHint = el("reset-state-hint");
+  if (resetHint) resetHint.textContent = copy.resetHint;
+}
+
+function renderHeaderAuthPill() {
   const openBtn = el("open-auth-btn");
+  const ig = state.sessions.instagram;
+  const x = state.sessions.x;
+  const igAuth = Boolean(ig && ig.authenticated);
+  const xAuth = Boolean(x && x.authenticated);
+
+  const igDot = el("auth-platform-dot-instagram");
+  if (igDot) igDot.classList.toggle("connected", igAuth);
+  const xDot = el("auth-platform-dot-x");
+  if (xDot) xDot.classList.toggle("connected", xAuth);
+
+  if (igAuth && xAuth) {
+    const igPart = ig.username ? `IG @${ig.username}` : "IG";
+    const xPart = x.username ? `X @${x.username}` : "X";
+    setStatusPill("ok", `${igPart} · ${xPart}`);
+    openBtn.textContent = "Account";
+  } else if (igAuth) {
+    const pillLabel = ig.username
+      ? `Connected (@${ig.username})`
+      : state.resolvingAccounts.instagram
+        ? "Checking account…"
+        : "Session Saved";
+    setStatusPill("ok", pillLabel);
+    openBtn.textContent = "Account";
+  } else if (xAuth) {
+    const pillLabel = x.username
+      ? `Connected (X @${x.username})`
+      : state.resolvingAccounts.x
+        ? "Checking X account…"
+        : "X Session Saved";
+    setStatusPill("ok", pillLabel);
+    openBtn.textContent = "Account";
+  } else {
+    setStatusPill("warn", "Not Signed In");
+    openBtn.textContent = "Sign In";
+  }
+}
+
+function renderSessionStatus(st, { platform = state.authPlatform, fromBackground = false } = {}) {
+  const p = platform === "x" ? "x" : "instagram";
+  state.sessions[p] = st;
+
+  if (!fromBackground && (st.username || !st.authenticated)) {
+    state.sessionSeqs[p] = (state.sessionSeqs[p] || 0) + 1;
+    state.resolvingAccounts[p] = false;
+  }
+
+  renderHeaderAuthPill();
+
+  if (p !== state.authPlatform) {
+    return;
+  }
+
   const box = el("current-session-box");
   const summary = el("session-summary");
   const pathEl = el("session-path");
@@ -199,11 +324,6 @@ function renderSessionStatus(st, { fromBackground = false } = {}) {
   const profileEl = el("browser-profile-status");
   const resetProfileBtn = el("reset-profile-btn");
   const resetStateBar = el("reset-state-bar");
-
-  if (!fromBackground && (st.username || !st.authenticated)) {
-    state.sessionSeq += 1;
-    state.resolvingAccount = false;
-  }
 
   if (st.browser_path) {
     browserEl.textContent = `Detected browser: ${st.browser_path}`;
@@ -228,60 +348,67 @@ function renderSessionStatus(st, { fromBackground = false } = {}) {
   }
 
   if (st.authenticated) {
-    const pillLabel = st.username
-      ? `Connected (@${st.username})`
-      : state.resolvingAccount
-        ? "Checking account…"
-        : "Session Saved";
     const summaryLabel = st.username
       ? `Signed in as @${st.username}`
-      : state.resolvingAccount
+      : state.resolvingAccounts[p]
         ? "Checking account…"
         : st.user_id
           ? `Session Saved (ID: ${st.user_id})`
           : "Session Saved";
-    setStatusPill("ok", pillLabel);
-    openBtn.textContent = "Account";
     box.classList.remove("hidden");
     summary.textContent = summaryLabel;
     pathEl.textContent = st.source || st.path || "";
   } else {
-    setStatusPill("warn", "Not Signed In");
-    openBtn.textContent = "Sign In";
     box.classList.add("hidden");
   }
 }
 
-async function refreshSession(verify = false) {
+async function refreshPlatformSession(platform, verify = false) {
+  const p = platform === "x" ? "x" : "instagram";
   const backend = app();
   if (!backend) {
     setStatusPill("warn", "Not Signed In");
     return;
   }
+  const fetchStatus = p === "x" ? backend.GetXSessionStatus : backend.GetSessionStatus;
+  if (typeof fetchStatus !== "function") {
+    return;
+  }
   try {
-    const st = await backend.GetSessionStatus(verify);
-    if (!verify && st.authenticated && !st.username && !state.resolvingAccount) {
-      state.resolvingAccount = true;
-      const seq = state.sessionSeq;
-      renderSessionStatus(st, { fromBackground: true });
-      backend
-        .GetSessionStatus(true)
+    const st = await fetchStatus(verify);
+    if (!verify && st.authenticated && !st.username && !state.resolvingAccounts[p]) {
+      state.resolvingAccounts[p] = true;
+      const seq = state.sessionSeqs[p] || 0;
+      renderSessionStatus(st, { platform: p, fromBackground: true });
+      fetchStatus(true)
         .then((verifiedSt) => {
-          if (seq !== state.sessionSeq) return;
-          state.resolvingAccount = false;
-          renderSessionStatus(verifiedSt, { fromBackground: true });
+          if (seq !== (state.sessionSeqs[p] || 0)) return;
+          state.resolvingAccounts[p] = false;
+          renderSessionStatus(verifiedSt, { platform: p, fromBackground: true });
         })
         .catch(() => {
-          if (seq !== state.sessionSeq) return;
-          state.resolvingAccount = false;
-          renderSessionStatus(st, { fromBackground: true });
+          if (seq !== (state.sessionSeqs[p] || 0)) return;
+          state.resolvingAccounts[p] = false;
+          renderSessionStatus(st, { platform: p, fromBackground: true });
         });
       return;
     }
-    renderSessionStatus(st);
+    renderSessionStatus(st, { platform: p });
   } catch (_) {
-    setStatusPill("warn", "Session Error");
+    if (p === state.authPlatform) {
+      setStatusPill("warn", "Session Error");
+    }
   }
+}
+
+async function refreshSession(verify = false, platform = null) {
+  if (platform) {
+    return refreshPlatformSession(platform, verify);
+  }
+  await Promise.all([
+    refreshPlatformSession("instagram", verify),
+    refreshPlatformSession("x", verify),
+  ]);
 }
 
 function updateAdvancedIndicator() {
@@ -1500,7 +1627,11 @@ async function init() {
       el("progress-bar").style.width = "100%";
       showResults(res);
     } catch (err) {
-      showBanner(el("error-banner"), "error", String(err));
+      const msg = String(err);
+      if (/(?:x\.com|twitter\.com)/i.test(postURL) && /(?:login|auth_token|ct0|401|403|auth)/i.test(msg)) {
+        state.authPlatform = "x";
+      }
+      showBanner(el("error-banner"), "error", msg);
     } finally {
       setScrapingUI(false);
     }
@@ -1793,10 +1924,35 @@ async function init() {
   }
   if (window.location.hash === "#about") openAboutModal();
 
+  const selectAuthPlatform = (platform) => {
+    const p = platform === "x" ? "x" : "instagram";
+    state.authPlatform = p;
+    applyAuthPlatformCopy(p);
+    el("manual-session-id").value = "";
+    el("manual-csrf").value = "";
+    hideBanner(el("auth-feedback"));
+    hidePermissionActions();
+    if (state.sessions[p]) {
+      renderSessionStatus(state.sessions[p], { platform: p, fromBackground: true });
+    } else {
+      el("current-session-box").classList.add("hidden");
+    }
+    refreshSession(false, p);
+  };
+
+  document.querySelectorAll("#auth-modal .platform-switch-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectAuthPlatform(btn.dataset.authPlatform));
+  });
+
   el("open-auth-btn").addEventListener("click", () => {
     closeAboutModal(false);
     hideBanner(el("auth-feedback"));
     hidePermissionActions();
+    const currentURL = el("url-input")?.value || "";
+    if (/(?:x\.com|twitter\.com)/i.test(currentURL)) {
+      state.authPlatform = "x";
+    }
+    applyAuthPlatformCopy(state.authPlatform);
     el("auth-modal").classList.remove("hidden");
     refreshSession(false);
   });
@@ -1838,27 +1994,32 @@ async function init() {
   el("import-browser-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
+    const copy = AUTH_PLATFORM_COPY[platform];
     hideBanner(el("auth-feedback"));
     hidePermissionActions();
     const selectedBrowser = el("import-browser-select").value;
     el("import-browser-btn").disabled = true;
     el("import-browser-btn").textContent = "Scanning browsers...";
     try {
-      const st = await b.ImportBrowserSession(selectedBrowser);
-      renderSessionStatus(st);
+      const st =
+        platform === "x"
+          ? await b.ImportXBrowserSession(selectedBrowser)
+          : await b.ImportBrowserSession(selectedBrowser);
+      renderSessionStatus(st, { platform });
       if (st.verified) {
         showBanner(
           el("auth-feedback"),
           "ok",
           st.username
-            ? `Signed in as @${st.username}. (${st.message || "Imported from browser"})`
-            : st.message || "Instagram session imported from browser."
+            ? `Signed in to ${copy.label} as @${st.username}. (${st.message || "Imported from browser"})`
+            : st.message || `${copy.label} session imported from browser.`
         );
       } else {
         showBanner(
           el("auth-feedback"),
           "warn",
-          st.message || "Session imported, but could not verify live against Instagram."
+          st.message || `Session imported, but could not verify live against ${copy.label}.`
         );
       }
     } catch (err) {
@@ -1888,23 +2049,25 @@ async function init() {
   el("browser-login-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
+    const copy = AUTH_PLATFORM_COPY[platform];
     hideBanner(el("auth-feedback"));
     el("browser-login-btn").disabled = true;
-    el("browser-login-btn").textContent = "Waiting for Instagram login...";
+    el("browser-login-btn").textContent = copy.browserWaitingBtn;
     el("cancel-login-btn").classList.remove("hidden");
     try {
-      const st = await b.LoginWithBrowser();
-      renderSessionStatus(st);
+      const st = platform === "x" ? await b.LoginXWithBrowser() : await b.LoginWithBrowser();
+      renderSessionStatus(st, { platform });
       showBanner(
         el("auth-feedback"),
         "ok",
-        st.username ? `Signed in as @${st.username}.` : "Instagram session saved locally."
+        st.username ? `Signed in to ${copy.label} as @${st.username}.` : `${copy.label} session saved locally.`
       );
     } catch (err) {
       showBanner(el("auth-feedback"), "error", String(err));
     } finally {
       el("browser-login-btn").disabled = false;
-      el("browser-login-btn").textContent = "Open Instagram Login";
+      el("browser-login-btn").textContent = AUTH_PLATFORM_COPY[state.authPlatform].browserLoginBtn;
       el("cancel-login-btn").classList.add("hidden");
     }
   });
@@ -1912,10 +2075,11 @@ async function init() {
   el("reset-profile-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
     hideBanner(el("auth-feedback"));
     try {
-      const st = await b.ResetBrowserProfile();
-      renderSessionStatus(st);
+      const st = platform === "x" ? await b.ResetXBrowserProfile() : await b.ResetBrowserProfile();
+      renderSessionStatus(st, { platform });
       showBanner(el("auth-feedback"), "ok", "Persistent browser profile cleared. Next browser login will start fresh.");
     } catch (err) {
       showBanner(el("auth-feedback"), "error", String(err));
@@ -1930,23 +2094,25 @@ async function init() {
   el("verify-session-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
+    const copy = AUTH_PLATFORM_COPY[platform];
     hideBanner(el("auth-feedback"));
     el("verify-session-btn").disabled = true;
     el("verify-session-btn").textContent = "Checking...";
     try {
-      const st = await b.GetSessionStatus(true);
-      renderSessionStatus(st);
+      const st = platform === "x" ? await b.GetXSessionStatus(true) : await b.GetSessionStatus(true);
+      renderSessionStatus(st, { platform });
       if (st.verified) {
         showBanner(
           el("auth-feedback"),
           "ok",
-          st.username ? `Session is active (@${st.username}).` : "Session is active."
+          st.username ? `${copy.label} session is active (@${st.username}).` : `${copy.label} session is active.`
         );
       } else {
         showBanner(
           el("auth-feedback"),
           "warn",
-          `${st.message || "Session was refused by Instagram."} Use Reset Login State to sign in fresh.`
+          `${st.message || `Session was refused by ${copy.label}.`} Use Reset Login State to sign in fresh.`
         );
       }
     } catch (err) {
@@ -1967,18 +2133,27 @@ async function init() {
   el("save-manual-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
     hideBanner(el("auth-feedback"));
-    const sessionID = el("manual-session-id").value.trim();
-    const csrf = el("manual-csrf").value.trim();
-    if (!sessionID) {
+    const primary = el("manual-session-id").value.trim();
+    const secondary = el("manual-csrf").value.trim();
+    if (platform === "x") {
+      if (!primary || !secondary) {
+        showBanner(el("auth-feedback"), "error", "Both auth_token and ct0 cookies are required for X.");
+        return;
+      }
+    } else if (!primary) {
       showBanner(el("auth-feedback"), "error", "Session ID is required.");
       return;
     }
     el("save-manual-btn").disabled = true;
     el("save-manual-btn").textContent = "Verifying...";
     try {
-      const st = await b.SaveManualSession(sessionID, csrf);
-      renderSessionStatus(st);
+      const st =
+        platform === "x"
+          ? await b.SaveManualXSession(primary, secondary)
+          : await b.SaveManualSession(primary, secondary);
+      renderSessionStatus(st, { platform });
       if (st.verified) {
         showBanner(
           el("auth-feedback"),
@@ -2005,10 +2180,15 @@ async function init() {
   el("logout-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
     try {
-      await b.Logout();
-      await refreshSession(false);
-      showBanner(el("auth-feedback"), "ok", "Logged out. Local session cleared.");
+      if (platform === "x") {
+        await b.LogoutX();
+      } else {
+        await b.Logout();
+      }
+      await refreshSession(false, platform);
+      showBanner(el("auth-feedback"), "ok", `Logged out of ${AUTH_PLATFORM_COPY[platform].label}. Local session cleared.`);
     } catch (err) {
       showBanner(el("auth-feedback"), "error", String(err));
     }
@@ -2017,13 +2197,14 @@ async function init() {
   el("reset-login-btn").addEventListener("click", async () => {
     const b = app();
     if (!b) return;
+    const platform = state.authPlatform;
     try {
-      const st = await b.ResetLoginState();
-      renderSessionStatus(st);
+      const st = platform === "x" ? await b.ResetXLoginState() : await b.ResetLoginState();
+      renderSessionStatus(st, { platform });
       showBanner(
         el("auth-feedback"),
         "ok",
-        "Login state reset. Saved session and persistent browser profile were both cleared."
+        `Login state reset for ${AUTH_PLATFORM_COPY[platform].label}. Saved session and persistent browser profile were both cleared.`
       );
     } catch (err) {
       showBanner(el("auth-feedback"), "error", String(err));

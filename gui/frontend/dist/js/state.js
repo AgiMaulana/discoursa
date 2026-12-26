@@ -88,6 +88,10 @@ export const state = {
   loggingIn: false,
   resolvingAccount: false,
   sessionSeq: 0,
+  authPlatform: "instagram", // "instagram" | "x"
+  sessions: { instagram: null, x: null },
+  resolvingAccounts: { instagram: false, x: false },
+  sessionSeqs: { instagram: 0, x: 0 },
   themePref: "system",
   activeQuoteComment: null,
 };

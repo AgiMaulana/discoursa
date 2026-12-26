@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AgiMaulana/discoursa/internal/engine/xsource"
 	"github.com/AgiMaulana/discoursa/internal/history"
 	"github.com/AgiMaulana/discoursa/internal/insights"
 	"github.com/AgiMaulana/discoursa/internal/models"
@@ -138,6 +139,70 @@ func TestBrowserProfileAndResetLoginState(t *testing.T) {
 	}
 	if afterReset.HasBrowserProfile {
 		t.Errorf("expected browser profile cleared after ResetLoginState")
+	}
+}
+
+func TestXSessionLifecycleInApp(t *testing.T) {
+	tmp := t.TempDir()
+	profileDir := filepath.Join(tmp, "x-browser-profile")
+	if err := os.MkdirAll(profileDir, 0o700); err != nil {
+		t.Fatalf("mkdir profile: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(profileDir, "Preferences"), []byte("{}"), 0o600); err != nil {
+		t.Fatalf("write profile marker: %v", err)
+	}
+
+	app := NewApp()
+	app.xSessionPath = filepath.Join(tmp, "x_session.json")
+	app.xBrowserProfileDir = profileDir
+
+	st := app.GetXSessionStatus(false)
+	if st.Authenticated {
+		t.Fatalf("expected unauthenticated X session initially")
+	}
+	if !st.HasBrowserProfile {
+		t.Fatalf("expected X browser profile detected")
+	}
+
+	if _, err := app.SaveManualXSession("only_auth", ""); err == nil {
+		t.Fatalf("expected error when ct0 is missing")
+	}
+
+	saved, err := app.SaveManualXSession("test_auth_token", "test_ct0")
+	if err != nil {
+		t.Fatalf("SaveManualXSession error: %v", err)
+	}
+	if !saved.Authenticated || !saved.HasCSRF {
+		t.Fatalf("expected authenticated X session with ct0, got %+v", saved)
+	}
+
+	if err := xsource.SaveSessionMetadata(app.xSessionPath, "x_demo_user", "12345"); err != nil {
+		t.Fatalf("SaveSessionMetadata error: %v", err)
+	}
+	cached := app.GetXSessionStatus(false)
+	if cached.Username != "x_demo_user" {
+		t.Errorf("expected cached X username x_demo_user, got %+v", cached)
+	}
+
+	// LogoutX clears saved session file but preserves persistent X browser profile.
+	if err := app.LogoutX(); err != nil {
+		t.Fatalf("LogoutX error: %v", err)
+	}
+	afterLogout := app.GetXSessionStatus(false)
+	if afterLogout.Authenticated || !afterLogout.HasBrowserProfile {
+		t.Errorf("expected unauthenticated with preserved profile after LogoutX, got %+v", afterLogout)
+	}
+
+	// Re-save and verify ResetXLoginState wipes both.
+	if _, err := app.SaveManualXSession("test_auth_token", "test_ct0"); err != nil {
+		t.Fatalf("re-save X session: %v", err)
+	}
+	afterReset, err := app.ResetXLoginState()
+	if err != nil {
+		t.Fatalf("ResetXLoginState error: %v", err)
+	}
+	if afterReset.Authenticated || afterReset.HasBrowserProfile {
+		t.Errorf("expected both X session and profile cleared after ResetXLoginState, got %+v", afterReset)
 	}
 }
 
