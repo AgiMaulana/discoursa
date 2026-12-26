@@ -217,9 +217,14 @@
           </button>
         </nav>
         <div class="sidebar-footer">
-          <label class="sidebar-context-label" for="sidebar-ws-select">Client Workspace</label>
-          <select id="sidebar-ws-select" class="sidebar-ws-select" aria-label="Active client workspace">
+          <label id="sidebar-ws-label" class="sidebar-context-label" for="sidebar-ws-select">Client Workspace</label>
+          <select id="sidebar-ws-select" class="sidebar-ws-select" aria-label="Active workspace">
             <option value="default">Default Workspace</option>
+          </select>
+          <label class="sidebar-context-label" for="sidebar-mode-select" style="margin-top:8px">Workspace Mode</label>
+          <select id="sidebar-mode-select" class="sidebar-ws-select" aria-label="Workspace profile mode">
+            <option value="brand">Brand / Agency</option>
+            <option value="creator">Content Creator</option>
           </select>
           <div class="sidebar-context-label" style="margin-top:8px">Active Dataset</div>
           <div id="sidebar-active-dataset" class="sidebar-context-value">Live session</div>
@@ -736,6 +741,16 @@
 
         <div class="ws-card">
           <div class="ws-card-head">
+            <h3>Superfan Tiers &amp; Series Retention</h3>
+            <span class="muted-text small">Core Superfans (3+ posts), Returning (2 posts), New (1 post) &amp; episode-to-episode retention</span>
+          </div>
+          <div id="aud-superfans-body" class="ws-card-body">
+            <p class="muted-text small">Run analysis to classify commenters by loyalty tier and measure series retention.</p>
+          </div>
+        </div>
+
+        <div class="ws-card">
+          <div class="ws-card-head">
             <h3>Advocate Candidates &amp; Repeat Commenters</h3>
             <span class="muted-text small">Supportive repeat voices for human review</span>
           </div>
@@ -1089,6 +1104,7 @@
                 <div class="modal-field">
                   <label for="rep-type-select">Report Type</label>
                   <select id="rep-type-select">
+                    <option value="creator_media_kit">Creator Media Kit &amp; Sponsorship Proof</option>
                     <option value="campaign_recap">Campaign Recap</option>
                     <option value="creator_performance">Creator Performance</option>
                     <option value="competitor_analysis">Competitor Analysis</option>
@@ -1231,11 +1247,18 @@
             <div class="giveaway-grid">
               <div class="modal-field">
                 <label for="set-ws-name">New Workspace Name</label>
-                <input id="set-ws-name" type="text" placeholder="e.g. Acme Skincare Client" />
+                <input id="set-ws-name" type="text" placeholder="e.g. Acme Skincare or @MyCreatorChannel" />
               </div>
               <div class="modal-field">
-                <label for="set-ws-brand">Brand @Handle (Optional)</label>
-                <input id="set-ws-brand" type="text" placeholder="e.g. @acmeskincare" />
+                <label for="set-ws-brand">Brand / Creator @Handle (Optional)</label>
+                <input id="set-ws-brand" type="text" placeholder="e.g. @acmeskincare or @myhandle" />
+              </div>
+              <div class="modal-field">
+                <label for="set-ws-mode">Workspace Mode</label>
+                <select id="set-ws-mode">
+                  <option value="brand">Brand / Agency (Campaigns &amp; Commerce)</option>
+                  <option value="creator">Content Creator (Engagement &amp; Audience Growth)</option>
+                </select>
               </div>
             </div>
             <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
@@ -1365,7 +1388,7 @@
         </div>
 
         <div class="ws-card">
-          <div class="ws-card-head"><h3>Purchase Barriers &amp; Customer Journey Snapshot</h3></div>
+          <div class="ws-card-head"><h3 id="dash-intelligence-snap-title">Purchase Barriers &amp; Customer Journey Snapshot</h3></div>
           <div id="dash-intelligence-snap" class="ws-card-body"></div>
         </div>
 
@@ -1461,6 +1484,7 @@
         </div>
         <div class="tabs" role="tablist">
           <button type="button" class="tab-btn int-subtab active" data-int-tab="marketing" role="tab" aria-selected="true">7 Decision Tools</button>
+          <button type="button" class="tab-btn int-subtab" data-int-tab="creator" role="tab" aria-selected="false">Creator Lens</button>
           <button type="button" class="tab-btn int-subtab" data-int-tab="trends" role="tab" aria-selected="false">Trend Radar</button>
           <button type="button" class="tab-btn int-subtab" data-int-tab="personas" role="tab" aria-selected="false">Audience Personas</button>
           <button type="button" class="tab-btn int-subtab" data-int-tab="indonesian" role="tab" aria-selected="false">Indonesian Market (ID)</button>
@@ -1483,6 +1507,17 @@
             <div class="ws-card"><div class="ws-card-head"><h3>6. Customer Journey Analysis</h3></div><div id="int-journey-box" class="ws-card-body ws-list-box"></div></div>
           </div>
           <div class="ws-card"><div class="ws-card-head"><h3>7. Campaign Message Recall</h3></div><div id="int-recall-box" class="ws-card-body ws-list-box"></div></div>
+        </div>
+
+        <div id="int-panel-creator" class="ws-results-stack hidden">
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>1. Viewer Requests &amp; &ldquo;Part 2&rdquo; Miner</h3></div><div id="int-creator-requests" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>2. Confusion &amp; Clarity Friction</h3></div><div id="int-creator-confusion" class="ws-card-body ws-list-box"></div></div>
+          </div>
+          <div class="aud-controls-grid">
+            <div class="ws-card"><div class="ws-card-head"><h3>3. Debate vs. Agreement Radar</h3></div><div id="int-creator-debate" class="ws-card-body ws-list-box"></div></div>
+            <div class="ws-card"><div class="ws-card-head"><h3>4. Content Format Benchmarks</h3></div><div id="int-creator-formats" class="ws-card-body ws-list-box"></div></div>
+          </div>
         </div>
 
         <div id="int-panel-trends" class="ws-results-stack hidden">

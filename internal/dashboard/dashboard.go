@@ -1,15 +1,51 @@
 package dashboard
 
 import (
+	"fmt"
+	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/AgiMaulana/discoursa/internal/analytics"
+	"github.com/AgiMaulana/discoursa/internal/content"
 	"github.com/AgiMaulana/discoursa/internal/inbox"
 	"github.com/AgiMaulana/discoursa/internal/indo"
 	"github.com/AgiMaulana/discoursa/internal/intelligence"
+	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/store"
 )
+
+var creatorRequestRe = regexp.MustCompile(`(?i)\b(part\s*2|part\s*two|lanjut|lanjutan|bikinin|bikin\s+video|buat\s+video|tutorial|review\s+dong|bahas\s+dong|please\s+make|can\s+you\s+make|next\s+video|follow\s*up|spill\s+dong|link\s+gear|camera\s+what|what\s+camera)\b`)
+
+// CreatorPostHighlight summarizes a high-performing post for Creator Mode.
+type CreatorPostHighlight struct {
+	Shortcode          string  `json:"shortcode"`
+	Label              string  `json:"label"`
+	Platform           string  `json:"platform"`
+	TotalComments      int     `json:"total_comments"`
+	SubstantiveCount   int     `json:"substantive_count"`
+	SubstantiveRatePct float64 `json:"substantive_rate_pct"`
+	QuestionCount      int     `json:"question_count"`
+	AvgLikes           float64 `json:"avg_likes"`
+}
+
+// CreatorDashboardSummary provides a content-creator-focused overview payload.
+type CreatorDashboardSummary struct {
+	Greeting            string                            `json:"greeting"`
+	Headline            string                            `json:"headline"`
+	TotalPostsAnalyzed  int                               `json:"total_posts_analyzed"`
+	SubstantiveRatePct  float64                           `json:"substantive_rate_pct"`
+	UnansweredQuestions int                               `json:"unanswered_questions"`
+	ViewerRequestCount  int                               `json:"viewer_request_count"`
+	PraiseCount         int                               `json:"praise_count"`
+	ReturningSuperfans  int                               `json:"returning_superfans"`
+	FatigueAlertCount   int                               `json:"fatigue_alert_count"`
+	Engagement          analytics.CreatorEngagementReport `json:"engagement"`
+	TopPosts            []CreatorPostHighlight            `json:"top_posts,omitempty"`
+	TopRequests         []string                          `json:"top_requests,omitempty"`
+}
 
 // PlatformCoverage summarizes cross-platform imported and collected datasets.
 type PlatformCoverage struct {
@@ -33,15 +69,17 @@ type PipelineSummary struct {
 	UnreadAlerts         int                           `json:"unread_alerts"`
 }
 
-// CommandDashboard is the unified v4.0 marketing intelligence overview payload.
+// CommandDashboard is the unified v4.0 intelligence overview payload (supports Brand and Creator modes).
 type CommandDashboard struct {
 	WorkspaceName     string                           `json:"workspace_name"`
+	ProfileMode       string                           `json:"profile_mode"`
 	GeneratedAt       string                           `json:"generated_at"`
 	TotalSnapshots    int                              `json:"total_snapshots"`
 	TotalComments     int                              `json:"total_comments"`
 	Platforms         []PlatformCoverage               `json:"platforms"`
 	InboxSummary      inbox.MorningSummary             `json:"inbox_summary"`
 	DailyBrief        intelligence.DailyMarketingBrief `json:"daily_brief"`
+	CreatorSummary    *CreatorDashboardSummary         `json:"creator_summary,omitempty"`
 	TopBarriers       []intelligence.InsightItem       `json:"top_barriers,omitempty"`
 	TopDemand         []intelligence.InsightItem       `json:"top_demand,omitempty"`
 	CustomerJourney   []intelligence.JourneyStage      `json:"customer_journey,omitempty"`
@@ -58,9 +96,13 @@ func BuildCommandDashboard(st *store.Store, workspaceID string, now time.Time) (
 	}
 	wsList, _ := st.ListWorkspaces(true)
 	wsName := "Default Workspace"
+	profileMode := store.ProfileModeBrand
+	brandHandle := ""
 	for _, w := range wsList {
 		if w.ID == workspaceID {
 			wsName = w.Name
+			profileMode = store.NormalizeProfileMode(w.ProfileMode)
+			brandHandle = strings.TrimPrefix(strings.TrimSpace(w.BrandHandle), "@")
 			break
 		}
 	}
@@ -170,14 +212,23 @@ func BuildCommandDashboard(st *store.Store, workspaceID string, now time.Time) (
 		events = events[:6]
 	}
 
+	var creatorSummary *CreatorDashboardSummary
+	if profileMode == store.ProfileModeCreator {
+		cs := buildCreatorDashboardSummary(st, workspaceID, brandHandle, snaps, comments, inboxSum, now)
+		creatorSummary = &cs
+		inboxSum.Greeting = cs.Greeting
+	}
+
 	return CommandDashboard{
 		WorkspaceName:     wsName,
+		ProfileMode:       profileMode,
 		GeneratedAt:       now.UTC().Format(time.RFC3339),
 		TotalSnapshots:    len(snaps),
 		TotalComments:     len(comments),
 		Platforms:         platforms,
 		InboxSummary:      inboxSum,
 		DailyBrief:        brief,
+		CreatorSummary:    creatorSummary,
 		TopBarriers:       topBarriers,
 		TopDemand:         topDemand,
 		CustomerJourney:   mi.CustomerJourney,
@@ -198,4 +249,192 @@ func BuildCommandDashboard(st *store.Store, workspaceID string, now time.Time) (
 			UnreadAlerts:         len(alerts),
 		},
 	}, nil
+}
+
+func buildCreatorDashboardSummary(
+	st *store.Store,
+	workspaceID, creatorHandle string,
+	snaps []store.Snapshot,
+	comments []models.Comment,
+	inboxSum inbox.MorningSummary,
+	now time.Time,
+) CreatorDashboardSummary {
+	hour := now.Hour()
+	part := "Good morning"
+	if hour >= 12 && hour < 17 {
+		part = "Good afternoon"
+	} else if hour >= 17 {
+		part = "Good evening"
+	}
+	who := "Creator"
+	if creatorHandle != "" {
+		who = "@" + creatorHandle
+	}
+
+	substantive := 0
+	praiseCount := 0
+	requestCount := 0
+	var topRequests []string
+	userPosts := map[string]map[string]struct{}{}
+	postAgg := map[string]*CreatorPostHighlight{}
+
+	snapMeta := map[string]struct {
+		label    string
+		platform string
+	}{}
+	for _, s := range snaps {
+		plat := "instagram"
+		if s.FieldProvenance != nil && strings.TrimSpace(s.FieldProvenance["platform"]) != "" {
+			plat = strings.ToLower(strings.TrimSpace(s.FieldProvenance["platform"]))
+		}
+		key := strings.TrimSpace(s.Shortcode)
+		if key == "" {
+			key = s.ID
+		}
+		snapMeta[key] = struct {
+			label    string
+			platform string
+		}{label: s.Label, platform: plat}
+	}
+
+	for _, c := range comments {
+		sc := strings.TrimSpace(c.PostShortcode)
+		if sc == "" {
+			sc = "general"
+		}
+		ph, ok := postAgg[sc]
+		if !ok {
+			meta := snapMeta[sc]
+			label := meta.label
+			if label == "" {
+				label = sc
+			}
+			plat := meta.platform
+			if plat == "" {
+				plat = "instagram"
+			}
+			ph = &CreatorPostHighlight{Shortcode: sc, Label: label, Platform: plat}
+			postAgg[sc] = ph
+		}
+		ph.TotalComments++
+		ph.AvgLikes += float64(c.LikeCount)
+
+		if isNoise, _ := analytics.ClassifyNoise(c.Text); !isNoise {
+			substantive++
+			ph.SubstantiveCount++
+			if analytics.IsQuestion(c.Text) {
+				ph.QuestionCount++
+			}
+			if analytics.IsSupportivePraise(c.Text) {
+				praiseCount++
+			}
+			if creatorRequestRe.MatchString(c.Text) {
+				requestCount++
+				if len(topRequests) < 5 {
+					txt := strings.TrimSpace(c.Text)
+					if len(txt) > 160 {
+						txt = txt[:160] + "..."
+					}
+					topRequests = append(topRequests, txt)
+				}
+			}
+		}
+
+		idKey, _ := store.ResolveCommentIdentity(c.UserID, c.Username)
+		if idKey != "" {
+			if userPosts[idKey] == nil {
+				userPosts[idKey] = map[string]struct{}{}
+			}
+			userPosts[idKey][sc] = struct{}{}
+		}
+	}
+
+	returningFans := 0
+	for _, posts := range userPosts {
+		if len(posts) >= 2 {
+			returningFans++
+		}
+	}
+
+	topPosts := make([]CreatorPostHighlight, 0, len(postAgg))
+	for _, ph := range postAgg {
+		if ph.TotalComments > 0 {
+			ph.SubstantiveRatePct = math.Round(float64(ph.SubstantiveCount)*1000/float64(ph.TotalComments)) / 10
+			ph.AvgLikes = math.Round(ph.AvgLikes*10/float64(ph.TotalComments)) / 10
+		}
+		topPosts = append(topPosts, *ph)
+	}
+	sort.Slice(topPosts, func(i, j int) bool {
+		if topPosts[i].SubstantiveCount != topPosts[j].SubstantiveCount {
+			return topPosts[i].SubstantiveCount > topPosts[j].SubstantiveCount
+		}
+		return topPosts[i].AvgLikes > topPosts[j].AvgLikes
+	})
+	if len(topPosts) > 5 {
+		topPosts = topPosts[:5]
+	}
+
+	subRate := 0.0
+	if len(comments) > 0 {
+		subRate = math.Round(float64(substantive)*1000/float64(len(comments))) / 10
+	}
+
+	// Count creative fatigue alerts using existing Creative Lab
+	fatigueAlerts := 0
+	posts, _ := st.ListPosts(workspaceID)
+	if len(posts) > 0 {
+		lab := content.EvaluateCreativePerformance(posts, nil, comments)
+		for _, f := range lab.FatigueSignals {
+			if f.Status == "fatigued" || f.Status == "watch" {
+				fatigueAlerts++
+			}
+		}
+	}
+
+	postInputs := make([]analytics.CreatorPostInput, 0, len(posts))
+	for _, p := range posts {
+		postInputs = append(postInputs, analytics.CreatorPostInput{
+			Shortcode:       p.Shortcode,
+			Label:           p.Shortcode,
+			Format:          p.Format,
+			PublicLikeCount: p.PublicLikeCount,
+			PublicViewCount: p.PublicViewCount,
+			PublicPlayCount: p.PublicPlayCount,
+		})
+	}
+	bms, _ := st.ListBusinessMetrics(workspaceID, "")
+	metricInputs := make([]analytics.CreatorMetricInput, 0, len(bms))
+	for _, m := range bms {
+		metricInputs = append(metricInputs, analytics.CreatorMetricInput{
+			PostShortcode: m.PostShortcode,
+			MetricName:    m.MetricName,
+			Value:         m.Value,
+		})
+	}
+	eng := analytics.AnalyzeCreatorEngagement(comments, postInputs, metricInputs, creatorHandle)
+
+	unanswered := inboxSum.UnansweredQuestions
+	if unanswered == 0 {
+		for _, ph := range postAgg {
+			unanswered += ph.QuestionCount
+		}
+	}
+
+	headline := fmt.Sprintf("Creator Mode · %d comments across %d post(s) · Depth %.1f/100 · %.1f%% substantive · %d returning superfans.",
+		len(comments), len(topPosts), eng.ConversationDepthScore, subRate, returningFans)
+
+	return CreatorDashboardSummary{
+		Greeting:            fmt.Sprintf("%s, %s!", part, who),
+		Headline:            headline,
+		TotalPostsAnalyzed:  len(topPosts),
+		SubstantiveRatePct:  subRate,
+		UnansweredQuestions: unanswered,
+		ViewerRequestCount:  requestCount,
+		PraiseCount:         praiseCount,
+		ReturningSuperfans:  returningFans,
+		FatigueAlertCount:   fatigueAlerts,
+		Engagement:          eng,
+		TopPosts:            topPosts,
+		TopRequests:         topRequests,
+	}
 }

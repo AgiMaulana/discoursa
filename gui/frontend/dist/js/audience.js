@@ -128,14 +128,74 @@ export function setupAudienceWorkspace() {
       return;
     }
     try {
-      const res = await b.AnalyzeAudience(req);
+      const [res, sf] = await Promise.all([
+        b.AnalyzeAudience(req),
+        typeof b.GetSuperfanReport === "function" ? b.GetSuperfanReport(req.current_snapshot_ids) : Promise.resolve(null),
+      ]);
       lastRequest = req;
       renderResults(res);
+      renderSuperfans(sf);
       if (el("aud-export-xlsx-btn")) el("aud-export-xlsx-btn").disabled = false;
       if (el("aud-export-csv-btn")) el("aud-export-csv-btn").disabled = false;
     } catch (err) {
       showBanner(feedback(), "error", String(err));
     }
+  }
+
+  function renderSuperfans(sf) {
+    const box = el("aud-superfans-body");
+    if (!box) return;
+    if (!sf) {
+      box.innerHTML = `<p class="muted-text small">Run analysis to classify commenters by loyalty tier.</p>`;
+      return;
+    }
+    const core = sf.core_superfans || [];
+    const ret = sf.series_retention || [];
+    box.innerHTML = `
+      <div class="suite-sla-strip" style="margin-bottom:10px">
+        <span><strong>Core Superfans (3+ posts):</strong> ${formatNumber(sf.core_superfan_count || 0)}</span>
+        <span><strong>Returning (2 posts):</strong> ${formatNumber(sf.returning_count || 0)}</span>
+        <span><strong>New (1 post):</strong> ${formatNumber(sf.new_count || 0)}</span>
+        <span><strong>Repeat Loyalty Rate:</strong> ${Number(sf.loyalty_rate_pct || 0).toFixed(1)}%</span>
+      </div>
+      <div class="aud-controls-grid">
+        <div>
+          <div class="small" style="font-weight:700;margin-bottom:6px">Top Core Superfans</div>
+          ${
+            core.length
+              ? core
+                  .slice(0, 8)
+                  .map(
+                    (f) => `<div class="ws-list-row">
+                      <div>
+                        <strong>@${escapeHTML(f.username)}</strong>
+                        <span class="badge-chip badge-emerald">${formatNumber(f.posts_engaged)} posts</span>
+                        <div class="muted-text small">${formatNumber(f.substantive_comments)}/${formatNumber(f.total_comments)} substantive &middot; ${formatNumber(f.total_likes)} likes</div>
+                      </div>
+                    </div>`
+                  )
+                  .join("")
+              : `<p class="muted-text small">No commenters across 3+ posts in the selected scope yet.</p>`
+          }
+        </div>
+        <div>
+          <div class="small" style="font-weight:700;margin-bottom:6px">Series Retention (Post-to-Post)</div>
+          ${
+            ret.length
+              ? ret
+                  .map(
+                    (r) => `<div class="ws-list-row">
+                      <div>
+                        <strong>${escapeHTML(r.from_post)} &rarr; ${escapeHTML(r.to_post)}</strong>
+                        <div class="muted-text small">${formatNumber(r.retained_count)} / ${formatNumber(r.from_commenters)} retained (${Number(r.retention_pct || 0).toFixed(1)}% &middot; Jaccard ${Number(r.jaccard_pct || 0).toFixed(1)}%)</div>
+                      </div>
+                    </div>`
+                  )
+                  .join("")
+              : `<p class="muted-text small">Select multiple posts/episodes to see post-to-post audience retention.</p>`
+          }
+        </div>
+      </div>`;
   }
 
   function renderResults(res) {

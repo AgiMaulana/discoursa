@@ -7,13 +7,27 @@ import (
 const (
 	DefaultWorkspaceID   = "default"
 	DefaultWorkspaceName = "Default Workspace"
+
+	ProfileModeBrand   = "brand"
+	ProfileModeCreator = "creator"
 )
 
-// Workspace represents a durable client or brand container isolating all records.
+// NormalizeProfileMode normalizes a workspace profile mode to "brand" or "creator".
+func NormalizeProfileMode(mode string) string {
+	switch mode {
+	case ProfileModeCreator, "content_creator":
+		return ProfileModeCreator
+	default:
+		return ProfileModeBrand
+	}
+}
+
+// Workspace represents a durable client, brand, or creator container isolating all records.
 type Workspace struct {
 	ID              string `json:"id"`
 	Name            string `json:"name"`
 	BrandHandle     string `json:"brand_handle,omitempty"`
+	ProfileMode     string `json:"profile_mode,omitempty"` // "brand" (default) or "creator"
 	DefaultLanguage string `json:"default_language,omitempty"`
 	Timezone        string `json:"timezone,omitempty"`
 	Archived        bool   `json:"archived"`

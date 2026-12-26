@@ -121,7 +121,11 @@ func (a *App) RunCreativePerformanceLab(snapshotIDs []string, campaignID string)
 	}
 	posts, _ := st.ListPosts(wsID)
 	cposts, _ := st.ListCampaignPosts(wsID, campaignID)
-	return content.EvaluateCreativePerformance(posts, cposts, comments), nil
+	mode := store.ProfileModeBrand
+	if ws, werr := st.GetWorkspace(wsID); werr == nil && ws != nil {
+		mode = ws.ProfileMode
+	}
+	return content.EvaluateCreativePerformanceWithMode(posts, cposts, comments, mode), nil
 }
 
 // --- Editorial Calendar ---

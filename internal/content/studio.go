@@ -67,6 +67,7 @@ type FatigueSignal struct {
 
 // CreativeLabReport unites Creative Performance Lab comparisons and Creative Fatigue Detection.
 type CreativeLabReport struct {
+	ScoringMode            string           `json:"scoring_mode,omitempty"` // "brand" or "creator"
 	HookComparison         []CreativeLabRow `json:"hook_comparison"`
 	CTAComparison          []CreativeLabRow `json:"cta_comparison"`
 	StorytellingComparison []CreativeLabRow `json:"storytelling_comparison"`
@@ -232,13 +233,26 @@ type creativePostProfile struct {
 	totalLikes  int
 }
 
-// EvaluateCreativePerformance analyzes hooks, CTAs, storytelling styles, creative angles, and creative fatigue.
+// EvaluateCreativePerformance analyzes hooks, CTAs, storytelling styles, creative angles, and creative fatigue (brand mode default).
 func EvaluateCreativePerformance(
 	posts []store.Post,
 	campaignPosts []store.CampaignPost,
 	comments []models.Comment,
 ) CreativeLabReport {
+	return EvaluateCreativePerformanceWithMode(posts, campaignPosts, comments, store.ProfileModeBrand)
+}
+
+// EvaluateCreativePerformanceWithMode analyzes hooks, CTAs, storytelling styles, creative angles, and fatigue
+// using either "brand" (buying-intent weighted) or "creator" (discussion/praise/question resonance weighted) scoring.
+func EvaluateCreativePerformanceWithMode(
+	posts []store.Post,
+	campaignPosts []store.CampaignPost,
+	comments []models.Comment,
+	profileMode string,
+) CreativeLabReport {
+	mode := store.NormalizeProfileMode(profileMode)
 	rep := CreativeLabReport{
+		ScoringMode:      mode,
 		AnalyzedComments: len(comments),
 	}
 
@@ -336,7 +350,13 @@ func EvaluateCreativePerformance(
 			if a.total > 0 {
 				avgLikes = math.Round((float64(a.likes)/float64(a.total))*10) / 10
 			}
-			score := math.Round((intentPct*0.45+substPct*0.25+praisePct*0.2+math.Min(avgLikes*2, 20)*0.1)*10) / 10
+			var score float64
+			if mode == store.ProfileModeCreator {
+				// Creator resonance formula: substantive discussion, audience praise, curiosity/questions, and like-weighted resonance
+				score = math.Round((substPct*0.35+praisePct*0.30+qPct*0.20+math.Min(avgLikes*2.5, 25)*0.15)*10) / 10
+			} else {
+				score = math.Round((intentPct*0.45+substPct*0.25+praisePct*0.2+math.Min(avgLikes*2, 20)*0.1)*10) / 10
+			}
 			conf := "Low"
 			if a.posts >= 3 && a.total >= 30 {
 				conf = "High"
@@ -406,9 +426,14 @@ func EvaluateCreativePerformance(
 
 		status := "healthy"
 		rec := "Engagement remains healthy — continue iterating on winning hooks."
-		if volDelta <= -25 || (earlyIntent > 0 && recentIntent < earlyIntent*0.7) {
+		intentFatigued := mode != store.ProfileModeCreator && earlyIntent > 0 && recentIntent < earlyIntent*0.7
+		if volDelta <= -25 || intentFatigued {
 			status = "fatigued"
-			rec = fmt.Sprintf("Audience response declined (%.1f%% comment volume change). Rotate to a fresh hook style or UGC testimonial angle.", volDelta)
+			if mode == store.ProfileModeCreator {
+				rec = fmt.Sprintf("Audience comment volume declined (%.1f%%). Refresh the series format, hook style, or topic angle.", volDelta)
+			} else {
+				rec = fmt.Sprintf("Audience response declined (%.1f%% comment volume change). Rotate to a fresh hook style or UGC testimonial angle.", volDelta)
+			}
 		} else if volDelta <= -10 {
 			status = "watch"
 			rec = "Early signs of creative fatigue — test a new visual opener or CTA."

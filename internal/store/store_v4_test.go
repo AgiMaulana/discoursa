@@ -130,8 +130,8 @@ func TestSchemaV4InboxImportBatches(t *testing.T) {
 	if err := st.DB().QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_migrations`).Scan(&version); err != nil {
 		t.Fatalf("read schema version: %v", err)
 	}
-	if version != 4 {
-		t.Fatalf("expected schema version 4, got %d", version)
+	if version < 4 {
+		t.Fatalf("expected schema version >= 4, got %d", version)
 	}
 
 	it, err := st.UpsertInboxItem(InboxItem{CommentID: "c-v4", CommentText: "aman kak?", ImportBatchID: "inbbatch_x"})
