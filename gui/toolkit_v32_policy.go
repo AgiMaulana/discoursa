@@ -43,6 +43,15 @@ func (a *App) SaveWorkspace(w store.Workspace) (*store.Workspace, error) {
 	return st.SaveWorkspace(w)
 }
 
+// SetActiveWorkspaceMode switches the active workspace between "brand" and "creator" mode.
+func (a *App) SetActiveWorkspaceMode(profileMode string) (*store.Workspace, error) {
+	st, err := a.toolkitStore()
+	if err != nil {
+		return nil, err
+	}
+	return st.UpdateWorkspaceProfileMode(a.currentWorkspaceID(), profileMode)
+}
+
 // SwitchWorkspace changes the active workspace context for all subsequent calls.
 func (a *App) SwitchWorkspace(workspaceID string) (*store.Workspace, error) {
 	st, err := a.toolkitStore()

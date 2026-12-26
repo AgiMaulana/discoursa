@@ -57,6 +57,7 @@ func buildRootCmd() *cobra.Command {
 		buildAnalyzeCmd(),
 		buildAgentsCmd(),
 		buildMonitorCmd(),
+		buildWorkspaceCmd(),
 		buildLoginCmd(),
 		buildStatusCmd(),
 		buildLogoutCmd(),

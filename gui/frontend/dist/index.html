@@ -217,9 +217,14 @@
           </button>
         </nav>
         <div class="sidebar-footer">
-          <label class="sidebar-context-label" for="sidebar-ws-select">Client Workspace</label>
-          <select id="sidebar-ws-select" class="sidebar-ws-select" aria-label="Active client workspace">
+          <label id="sidebar-ws-label" class="sidebar-context-label" for="sidebar-ws-select">Client Workspace</label>
+          <select id="sidebar-ws-select" class="sidebar-ws-select" aria-label="Active workspace">
             <option value="default">Default Workspace</option>
+          </select>
+          <label class="sidebar-context-label" for="sidebar-mode-select" style="margin-top:8px">Workspace Mode</label>
+          <select id="sidebar-mode-select" class="sidebar-ws-select" aria-label="Workspace profile mode">
+            <option value="brand">Brand / Agency</option>
+            <option value="creator">Content Creator</option>
           </select>
           <div class="sidebar-context-label" style="margin-top:8px">Active Dataset</div>
           <div id="sidebar-active-dataset" class="sidebar-context-value">Live session</div>
@@ -1231,11 +1236,18 @@
             <div class="giveaway-grid">
               <div class="modal-field">
                 <label for="set-ws-name">New Workspace Name</label>
-                <input id="set-ws-name" type="text" placeholder="e.g. Acme Skincare Client" />
+                <input id="set-ws-name" type="text" placeholder="e.g. Acme Skincare or @MyCreatorChannel" />
               </div>
               <div class="modal-field">
-                <label for="set-ws-brand">Brand @Handle (Optional)</label>
-                <input id="set-ws-brand" type="text" placeholder="e.g. @acmeskincare" />
+                <label for="set-ws-brand">Brand / Creator @Handle (Optional)</label>
+                <input id="set-ws-brand" type="text" placeholder="e.g. @acmeskincare or @myhandle" />
+              </div>
+              <div class="modal-field">
+                <label for="set-ws-mode">Workspace Mode</label>
+                <select id="set-ws-mode">
+                  <option value="brand">Brand / Agency (Campaigns &amp; Commerce)</option>
+                  <option value="creator">Content Creator (Engagement &amp; Audience Growth)</option>
+                </select>
               </div>
             </div>
             <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
@@ -1365,7 +1377,7 @@
         </div>
 
         <div class="ws-card">
-          <div class="ws-card-head"><h3>Purchase Barriers &amp; Customer Journey Snapshot</h3></div>
+          <div class="ws-card-head"><h3 id="dash-intelligence-snap-title">Purchase Barriers &amp; Customer Journey Snapshot</h3></div>
           <div id="dash-intelligence-snap" class="ws-card-body"></div>
         </div>
 

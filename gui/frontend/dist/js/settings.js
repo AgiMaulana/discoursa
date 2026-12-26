@@ -1,5 +1,35 @@
 import { app, el, escapeHTML, hideBanner, showBanner } from "./state.js";
 
+export function applyWorkspaceModeUI(ws) {
+  const mode = ws && ws.profile_mode === "creator" ? "creator" : "brand";
+  document.body.dataset.profileMode = mode;
+
+  const modeSel = el("sidebar-mode-select");
+  if (modeSel) modeSel.value = mode;
+
+  const wsLabel = el("sidebar-ws-label");
+  if (wsLabel) wsLabel.textContent = mode === "creator" ? "Creator Workspace" : "Client Workspace";
+
+  const navLabels = {
+    dashboard: mode === "creator" ? "Creator Home" : "Dashboard",
+    inbox: mode === "creator" ? "Comments Inbox" : "Inbox",
+    intelligence: mode === "creator" ? "Creator Intel" : "Intelligence",
+    audience: mode === "creator" ? "Audience & Fans" : "Audience",
+    content: mode === "creator" ? "Content Studio" : "Content",
+    reports: mode === "creator" ? "Media Kit & Reports" : "Reports",
+  };
+  document.querySelectorAll("#sidebar-nav .nav-item").forEach((btn) => {
+    const key = btn.dataset.workspace;
+    if (key === "campaigns") {
+      btn.classList.toggle("hidden", mode === "creator");
+    }
+    const span = btn.querySelector("span");
+    if (span && navLabels[key]) {
+      span.textContent = navLabels[key];
+    }
+  });
+}
+
 export function setupSettingsWorkspace(onWorkspaceChanged) {
   const fb = () => el("set-feedback");
 
@@ -8,31 +38,35 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
     if (!b || typeof b.ListWorkspaces !== "function") return;
     try {
       const [list, active] = await Promise.all([b.ListWorkspaces(false), b.GetActiveWorkspace()]);
+      applyWorkspaceModeUI(active);
       const sel = el("sidebar-ws-select");
       if (sel) {
         sel.innerHTML = (list || [])
           .map(
             (w) =>
-              `<option value="${escapeHTML(w.id)}"${active && w.id === active.id ? " selected" : ""}>${escapeHTML(w.name)}</option>`
+              `<option value="${escapeHTML(w.id)}"${active && w.id === active.id ? " selected" : ""}>${escapeHTML(w.name)}${w.profile_mode === "creator" ? " (Creator)" : ""}</option>`
           )
           .join("");
       }
       const badge = el("set-pol-ws-badge");
       if (badge && active) {
-        badge.textContent = active.name;
+        badge.textContent = `${active.name} · ${active.profile_mode === "creator" ? "Creator Mode" : "Brand Mode"}`;
       }
       const wsList = el("set-ws-list");
       if (wsList) {
         wsList.innerHTML = (list || [])
           .map((w) => {
             const isAct = active && w.id === active.id;
+            const isCreator = w.profile_mode === "creator";
             return `<div class="ws-list-row">
               <div>
                 <strong>${escapeHTML(w.name)}</strong>
+                <span class="badge-chip">${isCreator ? "Creator" : "Brand"}</span>
                 ${w.brand_handle ? `<span class="muted-text small">@${escapeHTML(w.brand_handle)}</span>` : ""}
                 ${isAct ? `<span class="badge-chip">Active</span>` : ""}
               </div>
               <div style="display:flex;gap:6px">
+                ${isAct ? `<button type="button" class="btn btn-outline btn-xs ws-mode-toggle-btn" data-mode="${isCreator ? "brand" : "creator"}">Switch to ${isCreator ? "Brand" : "Creator"} Mode</button>` : ""}
                 ${!isAct ? `<button type="button" class="btn btn-outline btn-xs ws-switch-btn" data-id="${escapeHTML(w.id)}">Switch</button>` : ""}
                 ${w.id !== "default" ? `<button type="button" class="btn btn-danger btn-xs ws-del-btn" data-id="${escapeHTML(w.id)}">Delete</button>` : ""}
               </div>
@@ -40,6 +74,9 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
           })
           .join("");
 
+        wsList.querySelectorAll(".ws-mode-toggle-btn").forEach((btn) => {
+          btn.addEventListener("click", () => setMode(btn.dataset.mode));
+        });
         wsList.querySelectorAll(".ws-switch-btn").forEach((btn) => {
           btn.addEventListener("click", () => switchTo(btn.dataset.id));
         });
@@ -145,8 +182,26 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
     }
   }
 
+  async function setMode(mode) {
+    const b = app();
+    if (!b || typeof b.SetActiveWorkspaceMode !== "function") return;
+    try {
+      const ws = await b.SetActiveWorkspaceMode(mode);
+      applyWorkspaceModeUI(ws);
+      await refreshAll();
+      if (typeof onWorkspaceChanged === "function") onWorkspaceChanged(ws);
+      showBanner(fb(), "ok", `Workspace switched to ${ws.profile_mode === "creator" ? "Content Creator" : "Brand / Agency"} mode.`);
+    } catch (err) {
+      showBanner(fb(), "error", String(err));
+    }
+  }
+
   el("sidebar-ws-select")?.addEventListener("change", (e) => {
     switchTo(e.target.value);
+  });
+
+  el("sidebar-mode-select")?.addEventListener("change", (e) => {
+    setMode(e.target.value);
   });
 
   el("set-pol-inherit")?.addEventListener("change", (e) => {
@@ -165,11 +220,12 @@ export function setupSettingsWorkspace(onWorkspaceChanged) {
       const created = await b.SaveWorkspace({
         name,
         brand_handle: el("set-ws-brand")?.value?.trim() || "",
+        profile_mode: el("set-ws-mode")?.value || "brand",
       });
       el("set-ws-name").value = "";
       el("set-ws-brand").value = "";
       await switchTo(created.id);
-      showBanner(fb(), "ok", `Created and switched to workspace "${created.name}".`);
+      showBanner(fb(), "ok", `Created and switched to workspace "${created.name}" (${created.profile_mode === "creator" ? "Creator" : "Brand"} mode).`);
     } catch (err) {
       showBanner(fb(), "error", String(err));
     }

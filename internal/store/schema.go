@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-const currentSchemaVersion = 4
+const currentSchemaVersion = 5
 
 var schemaV1 = []string{
 	`CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -728,6 +728,10 @@ var schemaV4 = []string{
 	`CREATE INDEX IF NOT EXISTS idx_inbox_batches_ws ON inbox_import_batches(workspace_id, created_at DESC);`,
 }
 
+var schemaV5 = []string{
+	`ALTER TABLE workspaces ADD COLUMN profile_mode TEXT NOT NULL DEFAULT 'brand';`,
+}
+
 func applyMigrations(db *sql.DB, now string) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);`); err != nil {
 		return fmt.Errorf("create schema_migrations: %w", err)
@@ -785,6 +789,17 @@ func applyMigrations(db *sql.DB, now string) error {
 		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO schema_migrations(version, applied_at) VALUES(4, ?)`, now); err != nil {
 			return fmt.Errorf("record schema v4: %w", err)
+		}
+	}
+
+	if current < 5 {
+		for _, stmt := range schemaV5 {
+			if _, err := tx.Exec(stmt); err != nil {
+				return fmt.Errorf("exec schema v5 stmt: %w", err)
+			}
+		}
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO schema_migrations(version, applied_at) VALUES(5, ?)`, now); err != nil {
+			return fmt.Errorf("record schema v5: %w", err)
 		}
 	}
 

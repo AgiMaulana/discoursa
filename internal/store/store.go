@@ -154,8 +154,8 @@ func ResolveCommentIdentity(userID, username string) (key string, confidence str
 func (s *Store) ensureDefaultWorkspace() error {
 	now := nowUTC()
 	_, err := s.db.Exec(`
-		INSERT OR IGNORE INTO workspaces (id, name, brand_handle, default_language, timezone, archived, created_at, updated_at)
-		VALUES (?, ?, '', 'en', 'UTC', 0, ?, ?)`,
+		INSERT OR IGNORE INTO workspaces (id, name, brand_handle, profile_mode, default_language, timezone, archived, created_at, updated_at)
+		VALUES (?, ?, '', 'brand', 'en', 'UTC', 0, ?, ?)`,
 		DefaultWorkspaceID, DefaultWorkspaceName, now, now,
 	)
 	return err
@@ -164,7 +164,7 @@ func (s *Store) ensureDefaultWorkspace() error {
 // --- Workspaces ---
 
 func (s *Store) ListWorkspaces(includeArchived bool) ([]Workspace, error) {
-	q := `SELECT id, name, brand_handle, default_language, timezone, archived, created_at, updated_at FROM workspaces`
+	q := `SELECT id, name, brand_handle, profile_mode, default_language, timezone, archived, created_at, updated_at FROM workspaces`
 	if !includeArchived {
 		q += ` WHERE archived = 0`
 	}
@@ -178,9 +178,10 @@ func (s *Store) ListWorkspaces(includeArchived bool) ([]Workspace, error) {
 	for rows.Next() {
 		var w Workspace
 		var arch int
-		if err := rows.Scan(&w.ID, &w.Name, &w.BrandHandle, &w.DefaultLanguage, &w.Timezone, &arch, &w.CreatedAt, &w.UpdatedAt); err != nil {
+		if err := rows.Scan(&w.ID, &w.Name, &w.BrandHandle, &w.ProfileMode, &w.DefaultLanguage, &w.Timezone, &arch, &w.CreatedAt, &w.UpdatedAt); err != nil {
 			return nil, err
 		}
+		w.ProfileMode = NormalizeProfileMode(w.ProfileMode)
 		w.Archived = arch != 0
 		out = append(out, w)
 	}
@@ -192,15 +193,16 @@ func (s *Store) GetWorkspace(id string) (*Workspace, error) {
 	var w Workspace
 	var arch int
 	err := s.db.QueryRow(
-		`SELECT id, name, brand_handle, default_language, timezone, archived, created_at, updated_at FROM workspaces WHERE id = ?`,
+		`SELECT id, name, brand_handle, profile_mode, default_language, timezone, archived, created_at, updated_at FROM workspaces WHERE id = ?`,
 		id,
-	).Scan(&w.ID, &w.Name, &w.BrandHandle, &w.DefaultLanguage, &w.Timezone, &arch, &w.CreatedAt, &w.UpdatedAt)
+	).Scan(&w.ID, &w.Name, &w.BrandHandle, &w.ProfileMode, &w.DefaultLanguage, &w.Timezone, &arch, &w.CreatedAt, &w.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("workspace %q not found", id)
 	}
 	if err != nil {
 		return nil, err
 	}
+	w.ProfileMode = NormalizeProfileMode(w.ProfileMode)
 	w.Archived = arch != 0
 	return &w, nil
 }
@@ -214,6 +216,7 @@ func (s *Store) SaveWorkspace(w Workspace) (*Workspace, error) {
 	if strings.TrimSpace(w.ID) == "" {
 		w.ID = newID("ws")
 	}
+	w.ProfileMode = NormalizeProfileMode(strings.ToLower(strings.TrimSpace(w.ProfileMode)))
 	if strings.TrimSpace(w.DefaultLanguage) == "" {
 		w.DefaultLanguage = "en"
 	}
@@ -227,21 +230,32 @@ func (s *Store) SaveWorkspace(w Workspace) (*Workspace, error) {
 	w.BrandHandle = strings.TrimPrefix(strings.TrimSpace(w.BrandHandle), "@")
 
 	_, err := s.db.Exec(`
-		INSERT INTO workspaces (id, name, brand_handle, default_language, timezone, archived, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO workspaces (id, name, brand_handle, profile_mode, default_language, timezone, archived, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			brand_handle = excluded.brand_handle,
+			profile_mode = excluded.profile_mode,
 			default_language = excluded.default_language,
 			timezone = excluded.timezone,
 			archived = excluded.archived,
 			updated_at = excluded.updated_at`,
-		w.ID, w.Name, w.BrandHandle, w.DefaultLanguage, w.Timezone, boolToInt(w.Archived), w.CreatedAt, w.UpdatedAt,
+		w.ID, w.Name, w.BrandHandle, w.ProfileMode, w.DefaultLanguage, w.Timezone, boolToInt(w.Archived), w.CreatedAt, w.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
 	}
 	return s.GetWorkspace(w.ID)
+}
+
+// UpdateWorkspaceProfileMode updates the workspace's profile mode ("brand" or "creator").
+func (s *Store) UpdateWorkspaceProfileMode(id, mode string) (*Workspace, error) {
+	ws, err := s.GetWorkspace(id)
+	if err != nil {
+		return nil, err
+	}
+	ws.ProfileMode = NormalizeProfileMode(strings.ToLower(strings.TrimSpace(mode)))
+	return s.SaveWorkspace(*ws)
 }
 
 func (s *Store) DeleteWorkspace(id string) error {
