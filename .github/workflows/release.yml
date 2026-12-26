@@ -116,8 +116,8 @@ jobs:
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
         run: |
           if [[ -z "$TAP_GITHUB_TOKEN" ]]; then
-            echo "::warning::TAP_GITHUB_TOKEN is not set — the Homebrew tap was not updated."
-            exit 0
+            echo "::error::TAP_GITHUB_TOKEN is not set — cannot update AgiMaulana/homebrew-discoursa."
+            exit 1
           fi
           echo "::add-mask::$TAP_GITHUB_TOKEN"
           VERSION="${GITHUB_REF_NAME#v}"
