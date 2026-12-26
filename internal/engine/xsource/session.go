@@ -14,6 +14,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 
+	"github.com/AgiMaulana/discoursa/internal/browser"
 	"github.com/AgiMaulana/discoursa/internal/session"
 )
 
@@ -237,14 +238,14 @@ func InteractiveLogin(ctx context.Context, browserPath, sessionPath string, time
 		return session.Info{}, fmt.Errorf("create persistent X browser profile directory: %w", err)
 	}
 
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(browserPath),
-		chromedp.UserDataDir(profileDir),
-		chromedp.Flag("headless", false),
-		chromedp.Flag("disable-blink-features", "AutomationControlled"),
-		chromedp.UserAgent(session.DefaultUserAgent),
-		chromedp.WindowSize(1280, 850),
-	)
+	opts := browser.ExecAllocatorOptions(browser.Options{
+		ExecPath:     browserPath,
+		UserDataDir:  profileDir,
+		UserAgent:    session.DefaultUserAgent,
+		Headed:       true,
+		WindowWidth:  1280,
+		WindowHeight: 850,
+	})
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()

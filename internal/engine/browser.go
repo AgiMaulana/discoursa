@@ -16,6 +16,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 
+	"github.com/AgiMaulana/discoursa/internal/browser"
 	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/parser"
 	"github.com/AgiMaulana/discoursa/internal/session"
@@ -133,14 +134,14 @@ func InteractiveLogin(ctx context.Context, sessionPath string, timeout time.Dura
 		return session.Info{}, &ScraperError{Msg: "create persistent browser profile directory", Err: err}
 	}
 
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(browserPath),
-		chromedp.UserDataDir(profileDir),
-		chromedp.Flag("headless", false),
-		chromedp.Flag("disable-blink-features", "AutomationControlled"),
-		chromedp.UserAgent(session.DefaultUserAgent),
-		chromedp.WindowSize(1280, 850),
-	)
+	opts := browser.ExecAllocatorOptions(browser.Options{
+		ExecPath:     browserPath,
+		UserDataDir:  profileDir,
+		UserAgent:    session.DefaultUserAgent,
+		Headed:       true,
+		WindowWidth:  1280,
+		WindowHeight: 850,
+	})
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()
@@ -240,17 +241,15 @@ func (e *BrowserEngine) Scrape(
 	}
 	defer os.RemoveAll(tmpProfile)
 
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(browserPath),
-		chromedp.UserDataDir(tmpProfile),
-		chromedp.Flag("headless", !cfg.Headed),
-		chromedp.Flag("disable-blink-features", "AutomationControlled"),
-		chromedp.UserAgent(session.DefaultUserAgent),
-		chromedp.WindowSize(1280, 900),
-	)
-	if cfg.Proxy != "" {
-		opts = append(opts, chromedp.ProxyServer(cfg.Proxy))
-	}
+	opts := browser.ExecAllocatorOptions(browser.Options{
+		ExecPath:     browserPath,
+		UserDataDir:  tmpProfile,
+		UserAgent:    session.DefaultUserAgent,
+		Proxy:        cfg.Proxy,
+		Headed:       cfg.Headed,
+		WindowWidth:  1280,
+		WindowHeight: 900,
+	})
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()
