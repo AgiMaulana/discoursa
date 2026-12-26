@@ -137,22 +137,50 @@ func (a *App) BuildReportPreview(req BuildReportRequest) (reports.ReportData, er
 		}
 	}
 
+	var creatorEng *analytics.CreatorEngagementReport
+	var superfans *analytics.SuperfanReport
+	if req.ReportType == "creator_media_kit" {
+		posts, _ := st.ListPosts(wsID)
+		bms, _ := st.ListBusinessMetrics(wsID, "")
+		metricInputs := make([]analytics.CreatorMetricInput, 0, len(bms))
+		for _, m := range bms {
+			metricInputs = append(metricInputs, analytics.CreatorMetricInput{
+				PostShortcode: m.PostShortcode,
+				MetricName:    m.MetricName,
+				Value:         m.Value,
+			})
+		}
+		handle := a.resolveWorkspaceBrandHandle(st, wsID, req.BrandHandle)
+		eng := analytics.AnalyzeCreatorEngagement(comments, buildCreatorPostInputs(posts), metricInputs, handle)
+		creatorEng = &eng
+		order := make([]string, 0, len(posts))
+		for _, p := range posts {
+			if p.Shortcode != "" {
+				order = append(order, p.Shortcode)
+			}
+		}
+		sf := analytics.AnalyzeSuperfansAndRetention(comments, order)
+		superfans = &sf
+	}
+
 	return reports.BuildReportData(reports.BuildInput{
-		Scope:            &scopeInfo,
-		ReportType:       req.ReportType,
-		Title:            req.Title,
-		Subtitle:         req.Subtitle,
-		WorkspaceName:    ws.Name,
-		DatasetIDs:       req.SnapshotIDs,
-		Sections:         req.Sections,
-		Anonymize:        req.Anonymize,
-		Brand:            brand,
-		ExecutiveSummary: req.ExecutiveSummary,
-		Notes:            req.Notes,
-		Summary:          sum,
-		Overlap:          strat.Overlap,
-		Strategy:         strat,
-		Comments:         comments,
+		Scope:             &scopeInfo,
+		ReportType:        req.ReportType,
+		Title:             req.Title,
+		Subtitle:          req.Subtitle,
+		WorkspaceName:     ws.Name,
+		DatasetIDs:        req.SnapshotIDs,
+		Sections:          req.Sections,
+		Anonymize:         req.Anonymize,
+		Brand:             brand,
+		ExecutiveSummary:  req.ExecutiveSummary,
+		Notes:             req.Notes,
+		Summary:           sum,
+		Overlap:           strat.Overlap,
+		Strategy:          strat,
+		CreatorEngagement: creatorEng,
+		Superfans:         superfans,
+		Comments:          comments,
 	}), nil
 }
 

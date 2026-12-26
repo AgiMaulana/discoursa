@@ -99,21 +99,23 @@ func ValidateLogoFile(path string) (mimeType string, data []byte, err error) {
 
 // BuildInput holds inputs for building a reconciled ReportData payload.
 type BuildInput struct {
-	Scope            *datascope.Info
-	ReportType       string
-	Title            string
-	Subtitle         string
-	WorkspaceName    string
-	DatasetIDs       []string
-	Sections         []string
-	Anonymize        bool
-	Brand            store.BrandProfile
-	ExecutiveSummary []string
-	Notes            string
-	Summary          analytics.AudienceSummary
-	Overlap          analytics.AudienceOverlapReport
-	Strategy         campaigns.CampaignStrategyReport
-	Comments         []models.Comment
+	Scope             *datascope.Info
+	ReportType        string
+	Title             string
+	Subtitle          string
+	WorkspaceName     string
+	DatasetIDs        []string
+	Sections          []string
+	Anonymize         bool
+	Brand             store.BrandProfile
+	ExecutiveSummary  []string
+	Notes             string
+	Summary           analytics.AudienceSummary
+	Overlap           analytics.AudienceOverlapReport
+	Strategy          campaigns.CampaignStrategyReport
+	CreatorEngagement *analytics.CreatorEngagementReport
+	Superfans         *analytics.SuperfanReport
+	Comments          []models.Comment
 }
 
 // BuildReportData constructs the unified ReportData contract, applying strict anonymization when requested.
@@ -125,7 +127,11 @@ func BuildReportData(in BuildInput) ReportData {
 		in.Title = in.Brand.ReportTitle
 	}
 	if strings.TrimSpace(in.Title) == "" {
-		in.Title = fmt.Sprintf("%s — Campaign Insights Report", in.WorkspaceName)
+		if in.ReportType == "creator_media_kit" {
+			in.Title = fmt.Sprintf("%s — Creator Media Kit & Audience Proof", in.WorkspaceName)
+		} else {
+			in.Title = fmt.Sprintf("%s — Campaign Insights Report", in.WorkspaceName)
+		}
 	}
 	if len(in.Sections) == 0 {
 		in.Sections = []string{"summary", "kpis", "chart", "creators", "quotes", "methodology"}
@@ -149,45 +155,159 @@ func BuildReportData(in BuildInput) ReportData {
 		}
 	}
 
-	kpis := []KPICard{
-		{
-			Label:   "Observed Comments",
-			Value:   fmt.Sprintf("%d", in.Summary.ObservedComments),
-			Subtext: fmt.Sprintf("Substantive: %d (%.1f%%)", in.Summary.SubstantiveComments, in.Summary.SubstantiveRatePct),
-		},
-		{
-			Label:   "Identified Commenters",
-			Value:   fmt.Sprintf("%d", in.Summary.IdentifiedUniqueCommenters),
-			Subtext: fmt.Sprintf("Identity coverage: %.1f%%", in.Summary.IdentityCoveragePct),
-		},
-		{
-			Label:   "Buying Intent Signals",
-			Value:   fmt.Sprintf("%d", in.Summary.HeuristicIntentComments),
-			Subtext: fmt.Sprintf("%.1f%% (%d distinct users)", in.Summary.HeuristicIntentRatePct, in.Summary.DistinctIntentCommenters),
-		},
-		{
-			Label:   "Returning Audience",
-			Value:   retVal,
-			Subtext: retSub,
-		},
+	var kpis []KPICard
+	if in.ReportType == "creator_media_kit" {
+		depthVal := "N/A"
+		depthSub := "Comment quality & reply depth"
+		reachVal := fmt.Sprintf("%d", in.Summary.IdentifiedUniqueCommenters)
+		reachSub := fmt.Sprintf("Identity coverage: %.1f%%", in.Summary.IdentityCoveragePct)
+		if in.CreatorEngagement != nil {
+			depthVal = fmt.Sprintf("%.1f / 100", in.CreatorEngagement.ConversationDepthScore)
+			depthSub = fmt.Sprintf("Reply ratio: %.1f%% · Avg len: %.0f chars", in.CreatorEngagement.ReplyRatioPct, in.CreatorEngagement.AvgCommentLength)
+			if in.CreatorEngagement.Insights.TotalViews > 0 {
+				reachVal = fmt.Sprintf("%.0f views", in.CreatorEngagement.Insights.TotalViews)
+				reachSub = fmt.Sprintf("%.0f saves (%.2f%%) · %.0f shares",
+					in.CreatorEngagement.Insights.TotalSaves, in.CreatorEngagement.Insights.SaveRatePct, in.CreatorEngagement.Insights.TotalShares)
+			}
+		}
+		loyaltyVal := retVal
+		loyaltySub := retSub
+		if in.Superfans != nil {
+			loyaltyVal = fmt.Sprintf("%.1f%%", in.Superfans.LoyaltyRatePct)
+			loyaltySub = fmt.Sprintf("%d Core (3+ posts) · %d Returning", in.Superfans.CoreSuperfanCount, in.Superfans.ReturningCount)
+		}
+		kpis = []KPICard{
+			{
+				Label:   "Authentic Discussion",
+				Value:   fmt.Sprintf("%.1f%%", in.Summary.SubstantiveRatePct),
+				Subtext: fmt.Sprintf("%d substantive / %d observed comments", in.Summary.SubstantiveComments, in.Summary.ObservedComments),
+			},
+			{
+				Label:   "Conversation Depth",
+				Value:   depthVal,
+				Subtext: depthSub,
+			},
+			{
+				Label:   "Community Loyalty",
+				Value:   loyaltyVal,
+				Subtext: loyaltySub,
+			},
+			{
+				Label:   "Reach & Audience",
+				Value:   reachVal,
+				Subtext: reachSub,
+			},
+		}
+	} else {
+		kpis = []KPICard{
+			{
+				Label:   "Observed Comments",
+				Value:   fmt.Sprintf("%d", in.Summary.ObservedComments),
+				Subtext: fmt.Sprintf("Substantive: %d (%.1f%%)", in.Summary.SubstantiveComments, in.Summary.SubstantiveRatePct),
+			},
+			{
+				Label:   "Identified Commenters",
+				Value:   fmt.Sprintf("%d", in.Summary.IdentifiedUniqueCommenters),
+				Subtext: fmt.Sprintf("Identity coverage: %.1f%%", in.Summary.IdentityCoveragePct),
+			},
+			{
+				Label:   "Buying Intent Signals",
+				Value:   fmt.Sprintf("%d", in.Summary.HeuristicIntentComments),
+				Subtext: fmt.Sprintf("%.1f%% (%d distinct users)", in.Summary.HeuristicIntentRatePct, in.Summary.DistinctIntentCommenters),
+			},
+			{
+				Label:   "Returning Audience",
+				Value:   retVal,
+				Subtext: retSub,
+			},
+		}
 	}
 
 	execSum := in.ExecutiveSummary
 	if len(execSum) == 0 {
-		execSum = []string{
-			fmt.Sprintf("Collected %d observed comments (%d substantive, %.1f%% meaningful rate) across %d identified commenters.",
-				in.Summary.ObservedComments, in.Summary.SubstantiveComments, in.Summary.SubstantiveRatePct, in.Summary.IdentifiedUniqueCommenters),
-			fmt.Sprintf("Detected %d heuristic buying-intent comments (%.1f%%) from %d distinct commenters and %d questions (%.1f%%).",
-				in.Summary.HeuristicIntentComments, in.Summary.HeuristicIntentRatePct, in.Summary.DistinctIntentCommenters, in.Summary.QuestionComments, in.Summary.QuestionRatePct),
-		}
-		if len(in.Strategy.Groups) > 0 {
-			execSum = append(execSum, fmt.Sprintf("Evaluated %d creator/competitor group(s) with consistent denominators and traceable business metrics.", len(in.Strategy.Groups)))
+		if in.ReportType == "creator_media_kit" {
+			execSum = []string{
+				fmt.Sprintf("Verified %d observed comments (%d substantive, %.1f%% authentic discussion rate) across %d unique commenters.",
+					in.Summary.ObservedComments, in.Summary.SubstantiveComments, in.Summary.SubstantiveRatePct, in.Summary.IdentifiedUniqueCommenters),
+			}
+			if in.CreatorEngagement != nil {
+				execSum = append(execSum, fmt.Sprintf("Conversation Depth Score: %.1f/100 across %d post(s) with %.1f%% threaded replies.",
+					in.CreatorEngagement.ConversationDepthScore, in.CreatorEngagement.TotalPosts, in.CreatorEngagement.ReplyRatioPct))
+				if in.CreatorEngagement.ReplyImpact.Insight != "" {
+					execSum = append(execSum, in.CreatorEngagement.ReplyImpact.Insight)
+				}
+			}
+			if in.Superfans != nil && in.Superfans.CoverageNote != "" {
+				execSum = append(execSum, in.Superfans.CoverageNote)
+			}
+		} else {
+			execSum = []string{
+				fmt.Sprintf("Collected %d observed comments (%d substantive, %.1f%% meaningful rate) across %d identified commenters.",
+					in.Summary.ObservedComments, in.Summary.SubstantiveComments, in.Summary.SubstantiveRatePct, in.Summary.IdentifiedUniqueCommenters),
+				fmt.Sprintf("Detected %d heuristic buying-intent comments (%.1f%%) from %d distinct commenters and %d questions (%.1f%%).",
+					in.Summary.HeuristicIntentComments, in.Summary.HeuristicIntentRatePct, in.Summary.DistinctIntentCommenters, in.Summary.QuestionComments, in.Summary.QuestionRatePct),
+			}
+			if len(in.Strategy.Groups) > 0 {
+				execSum = append(execSum, fmt.Sprintf("Evaluated %d creator/competitor group(s) with consistent denominators and traceable business metrics.", len(in.Strategy.Groups)))
+			}
 		}
 	}
 
-	// Build chart series and tables from reconciled Strategy groups
+	// Build chart series and tables from reconciled Strategy groups (or Creator Media Kit post metrics)
 	var chartSeries []ChartItem
 	var tables []ReportTable
+	if in.ReportType == "creator_media_kit" && in.CreatorEngagement != nil && len(in.CreatorEngagement.PostMetrics) > 0 {
+		pt := ReportTable{
+			Title:   "Top Posts by Conversation Depth & Engagement Quality",
+			Headers: []string{"Post", "Format", "Comments", "Substantive %", "Reply %", "Depth Score", "Views", "Saves"},
+		}
+		for i, pm := range in.CreatorEngagement.PostMetrics {
+			if i >= 10 {
+				break
+			}
+			chartSeries = append(chartSeries, ChartItem{
+				Label: pm.Label,
+				Value: pm.ConversationDepthScore,
+				Unit:  "/100",
+			})
+			viewsStr := "—"
+			if pm.Views > 0 {
+				viewsStr = fmt.Sprintf("%.0f", pm.Views)
+			}
+			savesStr := "—"
+			if pm.Saves > 0 {
+				savesStr = fmt.Sprintf("%.0f", pm.Saves)
+			}
+			pt.Rows = append(pt.Rows, []string{
+				pm.Label,
+				pm.Format,
+				fmt.Sprintf("%d", pm.TotalComments),
+				fmt.Sprintf("%.1f%%", pm.SubstantiveRatePct),
+				fmt.Sprintf("%.1f%%", pm.ReplyRatioPct),
+				fmt.Sprintf("%.1f", pm.ConversationDepthScore),
+				viewsStr,
+				savesStr,
+			})
+		}
+		tables = append(tables, pt)
+		if in.Superfans != nil && len(in.Superfans.SeriesRetention) > 0 {
+			rt := ReportTable{
+				Title:   "Series Audience Retention",
+				Headers: []string{"Transition", "From Commenters", "To Commenters", "Retained", "Retention %", "Jaccard %"},
+			}
+			for _, stp := range in.Superfans.SeriesRetention {
+				rt.Rows = append(rt.Rows, []string{
+					fmt.Sprintf("%s -> %s", stp.FromPost, stp.ToPost),
+					fmt.Sprintf("%d", stp.FromCommenters),
+					fmt.Sprintf("%d", stp.ToCommenters),
+					fmt.Sprintf("%d", stp.RetainedCount),
+					fmt.Sprintf("%.1f%%", stp.RetentionPct),
+					fmt.Sprintf("%.1f%%", stp.JaccardPct),
+				})
+			}
+			tables = append(tables, rt)
+		}
+	}
 	if len(in.Strategy.Groups) > 0 {
 		t := ReportTable{
 			Title:   "Creator & Group Comparison",

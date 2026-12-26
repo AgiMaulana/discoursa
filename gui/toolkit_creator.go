@@ -73,6 +73,31 @@ func (a *App) GetCreatorEngagementReport(snapshotIDs []string, creatorHandle str
 	return analytics.AnalyzeCreatorEngagement(comments, postInputs, metricInputs, handle), nil
 }
 
+// GetSuperfanReport classifies commenters into New / Returning / Core Superfans and computes series retention.
+func (a *App) GetSuperfanReport(snapshotIDs []string) (analytics.SuperfanReport, error) {
+	st, err := a.toolkitStore()
+	if err != nil {
+		return analytics.SuperfanReport{}, err
+	}
+	wsID := a.currentWorkspaceID()
+	ids, err := a.resolveAllSnapshotIDs(st, wsID, snapshotIDs)
+	if err != nil {
+		return analytics.SuperfanReport{}, err
+	}
+	comments, _, err := st.LoadDeduplicatedComments(wsID, ids)
+	if err != nil {
+		return analytics.SuperfanReport{}, err
+	}
+	posts, _ := st.ListPosts(wsID)
+	order := make([]string, 0, len(posts))
+	for _, p := range posts {
+		if p.Shortcode != "" {
+			order = append(order, p.Shortcode)
+		}
+	}
+	return analytics.AnalyzeSuperfansAndRetention(comments, order), nil
+}
+
 // buildCreatorEngagementFromStore is shared helper for dashboard/reports if needed.
 func buildCreatorPostInputs(posts []store.Post) []analytics.CreatorPostInput {
 	out := make([]analytics.CreatorPostInput, 0, len(posts))
