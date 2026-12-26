@@ -59,7 +59,7 @@ brew upgrade --cask AgiMaulana/discoursa/discoursa
 
 ### Manual Download (GitHub Releases)
 
-Download the latest **CLI binary** or **Desktop GUI** (`.zip`) from [GitHub Releases](https://github.com/AgiMaulana/discoursa/releases).
+Download the latest **CLI binary** or **Desktop GUI** (`.zip` / `.tar.gz`) from [GitHub Releases](https://github.com/AgiMaulana/discoursa/releases).
 
 On macOS, if you download the Desktop GUI manually, clear Gatekeeper quarantine once after moving the app to `/Applications`:
 
@@ -75,7 +75,7 @@ Requires **Go 1.24+** (and **Wails v2** for the desktop GUI):
 # Build CLI binary (~12 MB)
 go build -ldflags="-s -w" -o discoursa ./cmd/discoursa
 
-# Build Desktop GUI (macOS .app / Windows .exe)
+# Build Desktop GUI (macOS .app / Windows .exe / Linux binary; add -tags webkit2_41 on Linux)
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
 cd gui && wails build -s
 ```
