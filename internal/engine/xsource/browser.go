@@ -13,6 +13,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/chromedp"
 
+	"github.com/AgiMaulana/discoursa/internal/browser"
 	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/parser"
 	"github.com/AgiMaulana/discoursa/internal/session"
@@ -50,17 +51,15 @@ func (e *BrowserEngine) Scrape(
 	}
 	defer os.RemoveAll(tmpProfile)
 
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(e.BrowserPath),
-		chromedp.UserDataDir(tmpProfile),
-		chromedp.Flag("headless", !cfg.Headed),
-		chromedp.Flag("disable-blink-features", "AutomationControlled"),
-		chromedp.UserAgent(session.DefaultUserAgent),
-		chromedp.WindowSize(1280, 900),
-	)
-	if cfg.Proxy != "" {
-		opts = append(opts, chromedp.ProxyServer(cfg.Proxy))
-	}
+	opts := browser.ExecAllocatorOptions(browser.Options{
+		ExecPath:     e.BrowserPath,
+		UserDataDir:  tmpProfile,
+		UserAgent:    session.DefaultUserAgent,
+		Proxy:        cfg.Proxy,
+		Headed:       cfg.Headed,
+		WindowWidth:  1280,
+		WindowHeight: 900,
+	})
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()

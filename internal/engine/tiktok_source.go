@@ -19,6 +19,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/AgiMaulana/discoursa/internal/browser"
 	"github.com/AgiMaulana/discoursa/internal/models"
 	"github.com/AgiMaulana/discoursa/internal/parser"
 	"github.com/AgiMaulana/discoursa/internal/session"
@@ -502,20 +503,14 @@ func (e *TikTokBrowserEngine) Scrape(
 	}
 
 	startTime := time.Now()
-	opts := append(chromedp.DefaultExecAllocatorOptions[:],
-		chromedp.ExecPath(browserPath),
-		chromedp.Flag("headless", !cfg.Headed),
-		chromedp.Flag("disable-blink-features", "AutomationControlled"),
-		chromedp.Flag("disable-gpu", !cfg.Headed),
-		chromedp.Flag("no-first-run", true),
-		chromedp.Flag("no-default-browser-check", true),
-		chromedp.Flag("mute-audio", true),
-		chromedp.WindowSize(1280, 900),
-		chromedp.UserAgent(session.DefaultUserAgent),
-	)
-	if cfg.Proxy != "" {
-		opts = append(opts, chromedp.ProxyServer(cfg.Proxy))
-	}
+	opts := browser.ExecAllocatorOptions(browser.Options{
+		ExecPath:     browserPath,
+		UserAgent:    session.DefaultUserAgent,
+		Proxy:        cfg.Proxy,
+		Headed:       cfg.Headed,
+		WindowWidth:  1280,
+		WindowHeight: 900,
+	})
 
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()
