@@ -62,12 +62,14 @@ export function setupDashboardWorkspace(navAPI) {
             </div>
           </div>
           <div class="suite-sla-strip">
+            <span><strong>Conversation Depth:</strong> ${Number(cs.engagement?.conversation_depth_score || 0).toFixed(1)}/100</span>
             <span><strong>Posts analyzed:</strong> ${formatNumber(cs.total_posts_analyzed || 0)}</span>
             <span><strong>Audience praise:</strong> ${formatNumber(cs.praise_count || 0)}</span>
-            <span><strong>Avg reply time:</strong> ${escapeHTML(sum.avg_response_time_label || "—")}</span>
-            <span><strong>Reply rate:</strong> ${Number(sum.response_rate_pct || 0).toFixed(1)}%</span>
-            <span><strong>Sarcasm flagged:</strong> ${formatNumber(sum.sarcasm_detected_count || 0)}</span>
-          </div>`;
+            <span><strong>Peak activity:</strong> ${escapeHTML(cs.engagement?.peak_activity_hours?.[0]?.label || "—")}</span>
+            ${cs.engagement?.insights?.total_views > 0 ? `<span><strong>Views:</strong> ${formatNumber(Math.round(cs.engagement.insights.total_views))} (${Number(cs.engagement.insights.comments_per_1k_views || 0).toFixed(1)} cmt/1K)</span>` : ""}
+            ${cs.engagement?.insights?.total_saves > 0 ? `<span><strong>Saves:</strong> ${formatNumber(Math.round(cs.engagement.insights.total_saves))} (${Number(cs.engagement.insights.save_rate_pct || 0).toFixed(2)}%)</span>` : ""}
+          </div>
+          ${cs.engagement?.reply_impact?.insight ? `<div class="muted-text small" style="margin-top:6px"><strong>Creator Reply Impact:</strong> ${escapeHTML(cs.engagement.reply_impact.insight)}</div>` : ""}`;
       } else {
         prioEl.innerHTML = `
           <div class="suite-prio-grid">

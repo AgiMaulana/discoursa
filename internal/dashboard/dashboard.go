@@ -33,17 +33,18 @@ type CreatorPostHighlight struct {
 
 // CreatorDashboardSummary provides a content-creator-focused overview payload.
 type CreatorDashboardSummary struct {
-	Greeting            string                 `json:"greeting"`
-	Headline            string                 `json:"headline"`
-	TotalPostsAnalyzed  int                    `json:"total_posts_analyzed"`
-	SubstantiveRatePct  float64                `json:"substantive_rate_pct"`
-	UnansweredQuestions int                    `json:"unanswered_questions"`
-	ViewerRequestCount  int                    `json:"viewer_request_count"`
-	PraiseCount         int                    `json:"praise_count"`
-	ReturningSuperfans  int                    `json:"returning_superfans"`
-	FatigueAlertCount   int                    `json:"fatigue_alert_count"`
-	TopPosts            []CreatorPostHighlight `json:"top_posts,omitempty"`
-	TopRequests         []string               `json:"top_requests,omitempty"`
+	Greeting            string                            `json:"greeting"`
+	Headline            string                            `json:"headline"`
+	TotalPostsAnalyzed  int                               `json:"total_posts_analyzed"`
+	SubstantiveRatePct  float64                           `json:"substantive_rate_pct"`
+	UnansweredQuestions int                               `json:"unanswered_questions"`
+	ViewerRequestCount  int                               `json:"viewer_request_count"`
+	PraiseCount         int                               `json:"praise_count"`
+	ReturningSuperfans  int                               `json:"returning_superfans"`
+	FatigueAlertCount   int                               `json:"fatigue_alert_count"`
+	Engagement          analytics.CreatorEngagementReport `json:"engagement"`
+	TopPosts            []CreatorPostHighlight            `json:"top_posts,omitempty"`
+	TopRequests         []string                          `json:"top_requests,omitempty"`
 }
 
 // PlatformCoverage summarizes cross-platform imported and collected datasets.
@@ -380,7 +381,8 @@ func buildCreatorDashboardSummary(
 
 	// Count creative fatigue alerts using existing Creative Lab
 	fatigueAlerts := 0
-	if posts, err := st.ListPosts(workspaceID); err == nil && len(posts) > 0 {
+	posts, _ := st.ListPosts(workspaceID)
+	if len(posts) > 0 {
 		lab := content.EvaluateCreativePerformance(posts, nil, comments)
 		for _, f := range lab.FatigueSignals {
 			if f.Status == "fatigued" || f.Status == "watch" {
@@ -389,6 +391,28 @@ func buildCreatorDashboardSummary(
 		}
 	}
 
+	postInputs := make([]analytics.CreatorPostInput, 0, len(posts))
+	for _, p := range posts {
+		postInputs = append(postInputs, analytics.CreatorPostInput{
+			Shortcode:       p.Shortcode,
+			Label:           p.Shortcode,
+			Format:          p.Format,
+			PublicLikeCount: p.PublicLikeCount,
+			PublicViewCount: p.PublicViewCount,
+			PublicPlayCount: p.PublicPlayCount,
+		})
+	}
+	bms, _ := st.ListBusinessMetrics(workspaceID, "")
+	metricInputs := make([]analytics.CreatorMetricInput, 0, len(bms))
+	for _, m := range bms {
+		metricInputs = append(metricInputs, analytics.CreatorMetricInput{
+			PostShortcode: m.PostShortcode,
+			MetricName:    m.MetricName,
+			Value:         m.Value,
+		})
+	}
+	eng := analytics.AnalyzeCreatorEngagement(comments, postInputs, metricInputs, creatorHandle)
+
 	unanswered := inboxSum.UnansweredQuestions
 	if unanswered == 0 {
 		for _, ph := range postAgg {
@@ -396,8 +420,8 @@ func buildCreatorDashboardSummary(
 		}
 	}
 
-	headline := fmt.Sprintf("Creator Mode · %d comments across %d post(s) · %.1f%% substantive discussion · %d returning superfans.",
-		len(comments), len(topPosts), subRate, returningFans)
+	headline := fmt.Sprintf("Creator Mode · %d comments across %d post(s) · Depth %.1f/100 · %.1f%% substantive · %d returning superfans.",
+		len(comments), len(topPosts), eng.ConversationDepthScore, subRate, returningFans)
 
 	return CreatorDashboardSummary{
 		Greeting:            fmt.Sprintf("%s, %s!", part, who),
@@ -409,6 +433,7 @@ func buildCreatorDashboardSummary(
 		PraiseCount:         praiseCount,
 		ReturningSuperfans:  returningFans,
 		FatigueAlertCount:   fatigueAlerts,
+		Engagement:          eng,
 		TopPosts:            topPosts,
 		TopRequests:         topRequests,
 	}
