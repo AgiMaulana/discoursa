@@ -86,6 +86,34 @@ func (a *App) DeleteWorkspace(workspaceID string) error {
 	return nil
 }
 
+// ClearActiveWorkspaceData removes all fetched snapshots, comments, inbox items,
+// and derived analytics from the active workspace while preserving workspace settings.
+func (a *App) ClearActiveWorkspaceData() error {
+	st, err := a.toolkitStore()
+	if err != nil {
+		return err
+	}
+	wsID := a.currentWorkspaceID()
+	if err := st.ClearWorkspaceData(wsID); err != nil {
+		return err
+	}
+	if wsID == store.DefaultWorkspaceID {
+		if hs := a.store(); hs != nil {
+			_ = hs.ClearAll()
+		}
+	}
+	return nil
+}
+
+// DeleteSnapshot deletes a single snapshot (and its cascaded comments) from the active workspace.
+func (a *App) DeleteSnapshot(snapshotID string) error {
+	st, err := a.toolkitStore()
+	if err != nil {
+		return err
+	}
+	return st.DeleteSnapshot(a.currentWorkspaceID(), snapshotID)
+}
+
 // WorkspaceAIPolicyView bundles the workspace policy and the resolved effective policy.
 type WorkspaceAIPolicyView struct {
 	Policy    store.WorkspaceAIPolicy  `json:"policy"`
