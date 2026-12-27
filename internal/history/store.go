@@ -347,6 +347,20 @@ func (s *Store) DeleteEntry(id string) error {
 	return s.writeIndexLocked(next)
 }
 
+// ClearAll removes all saved history snapshots, index entries, and legacy triage files.
+func (s *Store) ClearAll() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if err := os.RemoveAll(s.historyDir()); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(filepath.Join(s.baseDir, "triage")); err != nil {
+		return err
+	}
+	return nil
+}
+
 // FindLatestForShortcode loads the most recent saved post snapshot matching shortcode.
 func (s *Store) FindLatestForShortcode(shortcode string) (*Snapshot, error) {
 	s.mu.Lock()

@@ -299,3 +299,82 @@ func TestEntitiesCRUDAndWatchLease(t *testing.T) {
 		t.Fatalf("CreateAlertIfNew duplicate should be suppressed: created=%v err=%v", created2, err)
 	}
 }
+
+func TestClearWorkspaceDataAndDeleteByLegacyHistoryID(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "toolkit.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer st.Close()
+
+	otherWS, err := st.SaveWorkspace(Workspace{Name: "Other Brand"})
+	if err != nil {
+		t.Fatalf("SaveWorkspace: %v", err)
+	}
+
+	// Save AI policy in default workspace (must be preserved by ClearWorkspaceData)
+	if _, err := st.SaveAIPolicy(WorkspaceAIPolicy{
+		WorkspaceID:         DefaultWorkspaceID,
+		LocalOnly:           true,
+		AnonymizeBeforeSend: true,
+	}); err != nil {
+		t.Fatalf("SaveWorkspaceAIPolicy: %v", err)
+	}
+
+	// Seed snapshots + comments in both default and otherWS
+	if _, err := st.SaveSnapshotWithComments(Snapshot{
+		WorkspaceID:     DefaultWorkspaceID,
+		SourceType:      "api",
+		Shortcode:       "DEF1",
+		LegacyHistoryID: "hist-def-1",
+	}, []models.Comment{{ID: "c1", Username: "u1", Text: "hello"}}); err != nil {
+		t.Fatalf("SaveSnapshotWithComments default 1: %v", err)
+	}
+	if _, err := st.SaveSnapshotWithComments(Snapshot{
+		WorkspaceID:     DefaultWorkspaceID,
+		SourceType:      "api",
+		Shortcode:       "DEF2",
+		LegacyHistoryID: "hist-def-2",
+	}, []models.Comment{{ID: "c2", Username: "u2", Text: "world"}}); err != nil {
+		t.Fatalf("SaveSnapshotWithComments default 2: %v", err)
+	}
+	if _, err := st.SaveSnapshotWithComments(Snapshot{
+		WorkspaceID: otherWS.ID,
+		SourceType:  "api",
+		Shortcode:   "OTH1",
+	}, []models.Comment{{ID: "c3", Username: "u3", Text: "keep me"}}); err != nil {
+		t.Fatalf("SaveSnapshotWithComments other: %v", err)
+	}
+
+	// Delete a single snapshot by legacy history ID
+	if err := st.DeleteSnapshotByLegacyHistoryID(DefaultWorkspaceID, "hist-def-1"); err != nil {
+		t.Fatalf("DeleteSnapshotByLegacyHistoryID: %v", err)
+	}
+	snapsDef, err := st.ListSnapshots(DefaultWorkspaceID, "")
+	if err != nil || len(snapsDef) != 1 || snapsDef[0].Shortcode != "DEF2" {
+		t.Fatalf("expected 1 snapshot (DEF2) left after legacy delete, got %+v err=%v", snapsDef, err)
+	}
+
+	// Clear default workspace data
+	if err := st.ClearWorkspaceData(DefaultWorkspaceID); err != nil {
+		t.Fatalf("ClearWorkspaceData: %v", err)
+	}
+	snapsAfter, err := st.ListSnapshots(DefaultWorkspaceID, "")
+	if err != nil || len(snapsAfter) != 0 {
+		t.Fatalf("expected 0 snapshots in default after clear, got %d err=%v", len(snapsAfter), err)
+	}
+
+	// Default workspace & its AI policy must still exist
+	if ws, err := st.GetWorkspace(DefaultWorkspaceID); err != nil || ws == nil {
+		t.Fatalf("default workspace should still exist: %v", err)
+	}
+	if pol, err := st.GetAIPolicy(DefaultWorkspaceID); err != nil || !pol.LocalOnly {
+		t.Fatalf("default workspace AI policy should be preserved: pol=%+v err=%v", pol, err)
+	}
+
+	// Other workspace's data must be untouched
+	snapsOther, err := st.ListSnapshots(otherWS.ID, "")
+	if err != nil || len(snapsOther) != 1 || snapsOther[0].Shortcode != "OTH1" {
+		t.Fatalf("expected other workspace snapshot untouched, got %+v err=%v", snapsOther, err)
+	}
+}
